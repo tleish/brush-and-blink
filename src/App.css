@@ -60,10 +60,29 @@ body,
   background: var(--panel);
 }
 
+.compare-toolbar {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .group-label {
-  color: var(--muted);
-  font-size: 13px;
-  margin-left: 8px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+  padding-right: 2px;
+}
+
+button.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
 }
 
 .status {

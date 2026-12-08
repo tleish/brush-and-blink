@@ -1,3 +1,4 @@
+import { Camera, Crop, Image, Share } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PhotoButton } from "./PhotoButton";
 import { CanvasView, fitView, useStageSize } from "./stage";
@@ -25,19 +26,33 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
 
   return (
     <div className="compare">
-      <div className="toolbar">
-        <span className="group-label">Reference</span>
-        <PhotoButton label="Library" ariaLabel="Reference library" onFile={onReference} />
-        <PhotoButton label="Camera" ariaLabel="Reference camera" camera onFile={onReference} />
-        <span className="group-label">Photo 2</span>
-        <PhotoButton label="Camera" ariaLabel="Photo 2 camera" camera disabled={!reference} onFile={onPhoto} />
-        <PhotoButton label="Library" ariaLabel="Photo 2 library" disabled={!reference} onFile={onPhoto} />
-        <button disabled={!canAdjust} onClick={onAdjust}>
-          Adjust corners
-        </button>
-        <button disabled={!photo} onClick={onSave}>
-          Save
-        </button>
+      <div className="toolbar compare-toolbar">
+        <div className="group">
+          <span className="group-label">1</span>
+          <PhotoButton ariaLabel="Reference library" onFile={onReference}>
+            <Image />
+          </PhotoButton>
+          <PhotoButton ariaLabel="Reference camera" camera onFile={onReference}>
+            <Camera />
+          </PhotoButton>
+        </div>
+        <div className="group">
+          <span className="group-label">2</span>
+          <PhotoButton ariaLabel="Photo 2 camera" camera disabled={!reference} onFile={onPhoto}>
+            <Camera />
+          </PhotoButton>
+          <PhotoButton ariaLabel="Photo 2 library" disabled={!reference} onFile={onPhoto}>
+            <Image />
+          </PhotoButton>
+        </div>
+        <div className="group">
+          <button className="icon" aria-label="Adjust corners" disabled={!canAdjust} onClick={onAdjust}>
+            <Crop />
+          </button>
+          <button className="icon" aria-label="Save" disabled={!photo} onClick={onSave}>
+            <Share />
+          </button>
+        </div>
       </div>
       <div ref={stageRef} className="stage">
         {current && <CanvasView source={current} view={fitView(current, stage)} stage={stage} />}
