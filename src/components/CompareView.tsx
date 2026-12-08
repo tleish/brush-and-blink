@@ -29,7 +29,7 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
     <div className="compare">
       <div className="toolbar compare-toolbar">
         <div className="group">
-          <span className={reference ? "group-label filled" : "group-label"}>1</span>
+          <span className={slotLabelClass(!!reference, showing === 1)}>1</span>
           <PhotoButton ariaLabel="Reference library" onFile={onReference}>
             <Image />
           </PhotoButton>
@@ -38,7 +38,7 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
           </PhotoButton>
         </div>
         <div className="group">
-          <span className={photo ? "group-label filled" : "group-label"}>2</span>
+          <span className={slotLabelClass(!!photo, showing === 2)}>2</span>
           <PhotoButton ariaLabel="Photo 2 camera" camera disabled={!reference} onFile={onPhoto}>
             <Camera />
           </PhotoButton>
@@ -71,6 +71,10 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
       </button>
     </div>
   );
+}
+
+function slotLabelClass(filled: boolean, active: boolean): string {
+  return ["group-label", filled && "filled", active && "active"].filter(Boolean).join(" ");
 }
 
 function emptyHint(slot: 1 | 2, hasReference: boolean): string {

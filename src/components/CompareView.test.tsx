@@ -52,6 +52,16 @@ describe("CompareView", () => {
     expect(screen.getByText("2", { selector: ".group-label" })).not.toHaveClass("filled");
   });
 
+  it("highlights the slot label that is showing", () => {
+    renderCompare({ reference: canvas(), photo: canvas() });
+    const label = (slot: string) => screen.getByText(slot, { selector: ".group-label" });
+    expect(label("2")).toHaveClass("active");
+    expect(label("1")).not.toHaveClass("active");
+    fireEvent.click(toggle());
+    expect(label("1")).toHaveClass("active");
+    expect(label("2")).not.toHaveClass("active");
+  });
+
   it("disables Save without photo 2", () => {
     renderCompare({ reference: canvas() });
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
