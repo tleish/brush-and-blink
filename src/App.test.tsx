@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
 import { stubStageSize } from "../test/stage";
-import { warp } from "./vision/visionClient";
+import { detect, warp } from "./vision/visionClient";
 import { clearPhotos, loadCorners, loadOriginal, loadReference, saveOriginal } from "./session/sessionStore";
 
 function canvas(width: number, height: number) {
@@ -63,6 +63,19 @@ describe("App", () => {
     render(<App />);
     await straightenPhoto();
     expect(vi.mocked(warp).mock.calls[0].slice(2)).toEqual([300, 200]);
+  });
+
+  it("runs detection for each imported photo 2 but not for Adjust corners", async () => {
+    render(<App />);
+    await straightenPhoto();
+    expect(detect).toHaveBeenCalledTimes(1);
+    pick("Photo 2 library", "photo.jpg");
+    await screen.findByRole("button", { name: "Done" });
+    expect(detect).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adjust corners" }));
+    await screen.findByRole("button", { name: "Done" });
+    expect(detect).toHaveBeenCalledTimes(2);
   });
 
   it("saves the original photo 2 when you tap Done", async () => {

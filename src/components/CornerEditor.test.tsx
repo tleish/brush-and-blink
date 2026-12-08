@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Quad } from "../geometry/quad";
 import { CornerEditor } from "./CornerEditor";
 import { stubStageSize } from "../../test/stage";
@@ -20,7 +20,15 @@ function image(width = 400, height = 300) {
 function renderEditor(props: Partial<Parameters<typeof CornerEditor>[0]> = {}) {
   const onDone = vi.fn();
   const result = render(
-    <CornerEditor image={image()} initialCorners={corners} detecting={false} onDone={onDone} onCancel={() => {}} {...props} />,
+    <CornerEditor
+      image={image()}
+      initialCorners={corners}
+      autoDetect={false}
+      detect={async () => null}
+      onDone={onDone}
+      onCancel={() => {}}
+      {...props}
+    />,
   );
   return { ...result, onDone };
 }
@@ -75,30 +83,54 @@ describe("CornerEditor", () => {
     expect(handleCenter("top-left")).toEqual({ x: 100, y: 70 });
   });
 
-  it("uses detected corners only while no handle has moved", () => {
-    const detected: Quad = [
-      { x: 50, y: 40 },
-      { x: 350, y: 40 },
-      { x: 350, y: 260 },
-      { x: 50, y: 260 },
-    ];
-    const { rerender } = renderEditor({ detecting: true });
-    rerender(
-      <CornerEditor image={image()} initialCorners={corners} detecting={false} detectedCorners={detected} onDone={() => {}} onCancel={() => {}} />,
-    );
-    expect(handleCenter("top-left")).toEqual({ x: 100, y: 80 });
+  const detected: Quad = [
+    { x: 50, y: 40 },
+    { x: 350, y: 40 },
+    { x: 350, y: 260 },
+    { x: 50, y: 260 },
+  ];
 
+  function deferred() {
+    let resolve!: (value: Quad | null) => void;
+    const promise = new Promise<Quad | null>((r) => (resolve = r));
+    return { promise, resolve };
+  }
+
+  it("auto-detects on open and uses the result while no handle has moved", async () => {
+    const pending = deferred();
+    renderEditor({ autoDetect: true, detect: () => pending.promise });
+    expect(screen.getByText("Detecting…")).toBeInTheDocument();
+    await act(async () => pending.resolve(detected));
+    expect(handleCenter("top-left")).toEqual({ x: 100, y: 80 });
+    expect(screen.queryByText("Detecting…")).not.toBeInTheDocument();
+  });
+
+  it("keeps your corners when auto-detect finishes after you moved a handle", async () => {
+    const pending = deferred();
+    renderEditor({ autoDetect: true, detect: () => pending.promise });
     drag({ x: 400, y: 300 }, { x: 402, y: 300 });
-    const later: Quad = [
-      { x: 10, y: 10 },
-      { x: 390, y: 10 },
-      { x: 390, y: 290 },
-      { x: 10, y: 290 },
-    ];
-    rerender(
-      <CornerEditor image={image()} initialCorners={corners} detecting={false} detectedCorners={later} onDone={() => {}} onCancel={() => {}} />,
-    );
-    expect(handleCenter("top-left")).toEqual({ x: 102, y: 80 });
+    await act(async () => pending.resolve(detected));
+    expect(handleCenter("top-left")).toEqual({ x: 82, y: 60 });
+  });
+
+  it("does not detect on open without autoDetect", () => {
+    const detect = vi.fn(async () => detected);
+    renderEditor({ detect });
+    expect(detect).not.toHaveBeenCalled();
+  });
+
+  it("replaces moved corners when you tap Detect", async () => {
+    renderEditor({ detect: async () => detected });
+    drag({ x: 400, y: 300 }, { x: 402, y: 300 });
+    fireEvent.click(screen.getByRole("button", { name: "Detect corners" }));
+    await waitFor(() => expect(handleCenter("top-left")).toEqual({ x: 100, y: 80 }));
+  });
+
+  it("says so when detection finds no corners", async () => {
+    renderEditor({ detect: async () => null });
+    fireEvent.click(screen.getByRole("button", { name: "Detect corners" }));
+    expect(await screen.findByText("No corners found")).toBeInTheDocument();
+    expect(handleCenter("top-left")).toEqual({ x: 80, y: 60 });
   });
 
   it("disables Done when corners cross", () => {

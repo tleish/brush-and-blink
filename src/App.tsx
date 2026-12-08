@@ -15,7 +15,7 @@ import {
 } from "./session/sessionStore";
 import { detect, warp } from "./vision/visionClient";
 
-type Editing = { image: HTMLCanvasElement; file?: File; initialCorners: Quad; detectedCorners?: Quad | null; detecting: boolean };
+type Editing = { image: HTMLCanvasElement; file?: File; initialCorners: Quad; autoDetect: boolean };
 type Straightened = { original: HTMLCanvasElement; corners: Quad; photo: HTMLCanvasElement; jpeg: File };
 
 const INSET = 0.1;
@@ -74,10 +74,7 @@ export default function App() {
       const initialCorners = savedCorners
         ? fromNormalized(savedCorners, image.width, image.height)
         : insetCorners(image.width, image.height, INSET);
-      setEditing({ image, file, initialCorners, detecting: true });
-      const finish = (detectedCorners: Quad | null) =>
-        setEditing((e) => (e?.image === image ? { ...e, detectedCorners, detecting: false } : e));
-      detect(readPixels(image)).then(finish, () => finish(null));
+      setEditing({ image, file, initialCorners, autoDetect: true });
     } catch (error) {
       report(error);
     }
@@ -120,8 +117,8 @@ export default function App() {
       <CornerEditor
         image={editing.image}
         initialCorners={editing.initialCorners}
-        detectedCorners={editing.detectedCorners}
-        detecting={editing.detecting}
+        autoDetect={editing.autoDetect}
+        detect={() => detect(readPixels(editing.image))}
         onDone={onDone}
         onCancel={onCancel}
       />
@@ -136,7 +133,7 @@ export default function App() {
       message={message}
       onReference={onReference}
       onPhoto={onPhoto}
-      onAdjust={() => setEditing({ image: straightened!.original, initialCorners: straightened!.corners, detecting: false })}
+      onAdjust={() => setEditing({ image: straightened!.original, initialCorners: straightened!.corners, autoDetect: false })}
       onSave={() => shareFile(straightened!.jpeg)}
       onClear={onClear}
     />

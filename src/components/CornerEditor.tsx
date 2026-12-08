@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { ScanSearch, X } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { clampPoint, isConvex, nextCornerIndex, toScreenPoint, type Point, type Quad } from "../geometry/quad";
 import { useOutlineColor } from "./outlineColor";
@@ -11,27 +11,41 @@ const CORNER_NAMES = ["top-left", "top-right", "bottom-right", "bottom-left"];
 type Props = {
   image: HTMLCanvasElement;
   initialCorners: Quad;
-  detectedCorners?: Quad | null;
-  detecting: boolean;
+  autoDetect: boolean;
+  detect: () => Promise<Quad | null>;
   onDone: (corners: Quad) => void;
   onCancel: () => void;
 };
 
 type Drag = { pointerId: number; start: Point; corner: Point };
 
-export function CornerEditor({ image, initialCorners, detectedCorners, detecting, onDone, onCancel }: Props) {
+export function CornerEditor({ image, initialCorners, autoDetect, detect, onDone, onCancel }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const stage = useStageSize(stageRef);
   const [corners, setCorners] = useState(initialCorners);
   const [selected, setSelected] = useState(0);
   const [zoomed, setZoomed] = useState(false);
-  const [moved, setMoved] = useState(false);
+  const [status, setStatus] = useState("");
   const [outlineColor, setOutlineColor] = useOutlineColor();
   const drag = useRef<Drag | null>(null);
+  const moved = useRef(false);
+  const mounted = useRef(true);
+
+  const runDetection = async (replaceMoved: boolean) => {
+    setStatus("Detecting…");
+    const detected = await detect().catch(() => null);
+    if (!mounted.current) return;
+    setStatus(detected ? "" : "No corners found");
+    if (detected && (replaceMoved || !moved.current)) setCorners(detected);
+  };
 
   useEffect(() => {
-    if (detectedCorners && !moved) setCorners(detectedCorners);
-  }, [detectedCorners]);
+    mounted.current = true;
+    if (autoDetect) runDetection(false);
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -66,7 +80,7 @@ export function CornerEditor({ image, initialCorners, detectedCorners, detecting
     if (dx === 0 && dy === 0) return;
     const point = clampPoint({ x: current.corner.x + dx, y: current.corner.y + dy }, image.width, image.height);
     setCorners((previous) => previous.map((p, i) => (i === selected ? point : p)) as Quad);
-    setMoved(true);
+    moved.current = true;
   };
 
   const endDrag = () => {
@@ -112,7 +126,10 @@ export function CornerEditor({ image, initialCorners, detectedCorners, detecting
         <X />
       </button>
       <div className="toolbar">
-        <span className="status">{detecting ? "Detecting…" : ""}</span>
+        <span className="status">{status}</span>
+        <button className="icon" aria-label="Detect corners" onClick={() => runDetection(true)}>
+          <ScanSearch />
+        </button>
         <button
           className="icon"
           aria-label={`Outline color: ${outlineColor}`}
