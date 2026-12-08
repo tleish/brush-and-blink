@@ -2,6 +2,8 @@ import { Camera, Crop, Image, Share, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PhotoButton } from "./PhotoButton";
 import { CanvasView, fitView, useStageSize } from "./stage";
+import { usePinchZoom } from "./usePinchZoom";
+import { applyZoom } from "./zoom";
 
 type Props = {
   reference: HTMLCanvasElement | null;
@@ -20,7 +22,10 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
   const stage = useStageSize(stageRef);
   const [showing, setShowing] = useState<1 | 2>(photo ? 2 : 1);
 
+  const { zoom, reset, handlers } = usePinchZoom(stageRef);
+
   useEffect(() => setShowing(photo ? 2 : 1), [photo]);
+  useEffect(reset, [reference, photo]);
 
   const current = showing === 2 ? photo : reference;
   const hint = message ?? (current ? undefined : emptyHint(showing, !!reference));
@@ -58,8 +63,8 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
           </button>
         </div>
       </div>
-      <div ref={stageRef} className="stage">
-        {current && <CanvasView source={current} view={fitView(current, stage)} stage={stage} />}
+      <div ref={stageRef} className="stage" data-testid="compare-stage" data-zoom={zoom.k} {...handlers}>
+        {current && <CanvasView source={current} view={applyZoom(fitView(current, stage), zoom)} stage={stage} />}
         {hint && <p className="hint">{hint}</p>}
       </div>
       <button

@@ -62,6 +62,32 @@ describe("CompareView", () => {
     expect(label("2")).not.toHaveClass("active");
   });
 
+  it("zooms with a pinch, keeps the zoom across the toggle, and snaps back when zoomed out", () => {
+    renderCompare({ reference: canvas(), photo: canvas() });
+    const stage = screen.getByTestId("compare-stage");
+    const pinchTo = (from: number, to: number) => {
+      fireEvent.pointerDown(stage, { pointerId: 1, clientX: 400 - from, clientY: 300 });
+      fireEvent.pointerDown(stage, { pointerId: 2, clientX: 400 + from, clientY: 300 });
+      fireEvent.pointerMove(stage, { pointerId: 1, clientX: 400 - to, clientY: 300 });
+      fireEvent.pointerMove(stage, { pointerId: 2, clientX: 400 + to, clientY: 300 });
+    };
+    const release = () => {
+      fireEvent.pointerUp(stage, { pointerId: 1 });
+      fireEvent.pointerUp(stage, { pointerId: 2 });
+    };
+
+    pinchTo(50, 150);
+    release();
+    expect(stage).toHaveAttribute("data-zoom", "3");
+    fireEvent.click(toggle());
+    expect(stage).toHaveAttribute("data-zoom", "3");
+
+    pinchTo(150, 25);
+    expect(Number(stage.getAttribute("data-zoom"))).toBeLessThan(1);
+    release();
+    expect(stage).toHaveAttribute("data-zoom", "1");
+  });
+
   it("disables Save without photo 2", () => {
     renderCompare({ reference: canvas() });
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
