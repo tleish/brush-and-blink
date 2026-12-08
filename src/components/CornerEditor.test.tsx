@@ -115,6 +115,17 @@ describe("CornerEditor", () => {
     expect(onDone).toHaveBeenCalledWith(corners);
   });
 
+  it("draws a black outline that toggles to white", () => {
+    const { container } = renderEditor();
+    const outline = () => container.querySelectorAll("polygon");
+    expect(outline()).toHaveLength(1);
+    expect(outline()[0]).toHaveClass("outline-black");
+    fireEvent.click(screen.getByRole("button", { name: "Outline color: black" }));
+    expect(outline()[0]).toHaveClass("outline-white");
+    fireEvent.click(screen.getByRole("button", { name: "Outline color: white" }));
+    expect(outline()[0]).toHaveClass("outline-black");
+  });
+
   it("centers the selected handle when zoomed", () => {
     renderEditor();
     fireEvent.click(screen.getByRole("button", { name: "Zoom" }));

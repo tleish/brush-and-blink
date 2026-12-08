@@ -16,6 +16,28 @@ type Props = {
 };
 
 type Drag = { pointerId: number; start: Point; corner: Point };
+type OutlineColor = "black" | "white";
+
+const OUTLINE_KEY = "sightsize.outlineColor";
+
+function useOutlineColor(): [OutlineColor, (color: OutlineColor) => void] {
+  const [color, setColor] = useState<OutlineColor>(() => {
+    try {
+      return localStorage.getItem(OUTLINE_KEY) === "white" ? "white" : "black";
+    } catch {
+      return "black";
+    }
+  });
+  const update = (next: OutlineColor) => {
+    setColor(next);
+    try {
+      localStorage.setItem(OUTLINE_KEY, next);
+    } catch {
+      // Private browsing can block storage.
+    }
+  };
+  return [color, update];
+}
 
 export function CornerEditor({ image, initialCorners, detectedCorners, detecting, onDone, onCancel }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -24,6 +46,7 @@ export function CornerEditor({ image, initialCorners, detectedCorners, detecting
   const [selected, setSelected] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   const [moved, setMoved] = useState(false);
+  const [outlineColor, setOutlineColor] = useOutlineColor();
   const drag = useRef<Drag | null>(null);
 
   useEffect(() => {
@@ -86,8 +109,7 @@ export function CornerEditor({ image, initialCorners, detectedCorners, detecting
       >
         <CanvasView source={image} view={view} stage={stage} />
         <svg className="overlay" width={stage.width} height={stage.height}>
-          <polygon points={outlinePoints} className="outline-halo" />
-          <polygon points={outlinePoints} className={valid ? "outline" : "outline invalid"} />
+          <polygon points={outlinePoints} className={`outline outline-${outlineColor}${valid ? "" : " invalid"}`} />
           {screenCorners.map((p, i) => (
             <rect
               key={CORNER_NAMES[i]}
@@ -109,6 +131,13 @@ export function CornerEditor({ image, initialCorners, detectedCorners, detecting
       <div className="toolbar">
         <button onClick={onCancel}>Cancel</button>
         <span className="status">{detecting ? "Detecting…" : ""}</span>
+        <button
+          className="icon"
+          aria-label={`Outline color: ${outlineColor}`}
+          onClick={() => setOutlineColor(outlineColor === "black" ? "white" : "black")}
+        >
+          <span className={`swatch swatch-${outlineColor}`} />
+        </button>
         <button onClick={() => setZoomed((z) => !z)} aria-pressed={zoomed}>
           Zoom
         </button>

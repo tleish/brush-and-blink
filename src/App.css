@@ -4,7 +4,6 @@
   --text: #f2f2f2;
   --muted: #8e8e93;
   --accent: #ff9500;
-  --line: #ffffff;
   --danger: #ff453a;
   color-scheme: dark;
   font-family: -apple-system, system-ui, sans-serif;
@@ -139,18 +138,37 @@ button[aria-pressed="true"] {
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
 }
 
-.outline-halo {
+.outline {
   fill: none;
-  stroke: rgb(0 0 0 / 0.7);
-  stroke-width: 4;
+  stroke-width: 1.5;
   stroke-linejoin: round;
 }
 
-.outline {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
+.outline-black {
+  stroke: #000;
+}
+
+.outline-white {
+  stroke: #fff;
+}
+
+.editor .toolbar button:not(.icon) {
+  padding: 0 12px;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+}
+
+.swatch-black {
+  background: #000;
+}
+
+.swatch-white {
+  background: #fff;
 }
 
 .outline.invalid {
