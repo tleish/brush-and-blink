@@ -3,7 +3,7 @@
   --panel: #1c1c1e;
   --text: #f2f2f2;
   --muted: #8e8e93;
-  --accent: #ff9500;
+  --accent: #0a84ff;
   --danger: #ff453a;
   color-scheme: dark;
   font-family: -apple-system, system-ui, sans-serif;
@@ -108,7 +108,7 @@ button:disabled {
 button.primary,
 button[aria-pressed="true"] {
   background: var(--accent);
-  color: #000;
+  color: #fff;
 }
 
 .hint {
@@ -132,7 +132,7 @@ button[aria-pressed="true"] {
   height: 88px;
   border-radius: 50%;
   background: var(--accent);
-  color: #000;
+  color: #fff;
   font-size: 36px;
   font-weight: 700;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);

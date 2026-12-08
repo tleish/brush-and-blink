@@ -36,13 +36,13 @@ The app then opens full screen and works offline after the first load.
 
 ## Use
 
-1. Under Reference, tap Library and pick photo 1.
-2. Under Photo 2, tap Camera and take a photo of your work.
+1. Next to 1, tap the photo library icon and pick photo 1.
+2. Next to 2, tap the camera icon and take a photo of your work.
 3. Adjust the corners:
-   - Tap a corner to select it (orange).
+   - Tap a corner to select it (blue).
    - Drag anywhere on the screen to move the selected corner.
    - Tap Next (or press Tab) to select the next corner.
    - Tap Zoom for 3x zoom on the selected corner.
 4. Tap Done.
 5. Tap the round button to toggle between photo 1 and photo 2.
-6. Tap Save to save photo 2 to Photos through the share sheet.
+6. Tap the share icon to save photo 2 to Photos through the share sheet.
