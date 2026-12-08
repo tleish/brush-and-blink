@@ -19,6 +19,7 @@ function renderCompare(props: Partial<Parameters<typeof CompareView>[0]> = {}) {
       onPhoto={() => {}}
       onAdjust={() => {}}
       onSave={() => {}}
+      onClear={() => {}}
       {...props}
     />,
   );
@@ -51,6 +52,17 @@ describe("CompareView", () => {
     expect(toggle()).toHaveTextContent("1");
     fireEvent.click(toggle());
     expect(toggle()).toHaveTextContent("2");
+  });
+
+  it("disables Clear without a reference and calls onClear with one", () => {
+    const onClear = vi.fn();
+    const { rerender } = renderCompare({ onClear });
+    expect(screen.getByRole("button", { name: "Clear" })).toBeDisabled();
+    rerender(
+      <CompareView reference={canvas()} photo={null} canAdjust={false} onReference={() => {}} onPhoto={() => {}} onAdjust={() => {}} onSave={() => {}} onClear={onClear} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(onClear).toHaveBeenCalledOnce();
   });
 
   it("disables Adjust corners without an original photo 2", () => {

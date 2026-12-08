@@ -1,4 +1,4 @@
-import { Camera, Crop, Image, Share } from "lucide-react";
+import { Camera, Crop, Image, Share, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PhotoButton } from "./PhotoButton";
 import { CanvasView, fitView, useStageSize } from "./stage";
@@ -12,9 +12,10 @@ type Props = {
   onPhoto: (file: File) => void;
   onAdjust: () => void;
   onSave: () => void;
+  onClear: () => void;
 };
 
-export function CompareView({ reference, photo, canAdjust, message, onReference, onPhoto, onAdjust, onSave }: Props) {
+export function CompareView({ reference, photo, canAdjust, message, onReference, onPhoto, onAdjust, onSave, onClear }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const stage = useStageSize(stageRef);
   const [showing, setShowing] = useState<1 | 2>(photo ? 2 : 1);
@@ -51,6 +52,9 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
           </button>
           <button className="icon" aria-label="Save" disabled={!photo} onClick={onSave}>
             <Share />
+          </button>
+          <button className="icon" aria-label="Clear" disabled={!reference} onClick={onClear}>
+            <Trash2 />
           </button>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import App from "./App";
 import { stubStageSize } from "../test/stage";
 import { warp } from "./vision/visionClient";
+import { clearReference } from "./session/sessionStore";
 
 function canvas(width: number, height: number) {
   const c = document.createElement("canvas");
@@ -26,6 +27,7 @@ vi.mock("./session/sessionStore", () => ({
   loadCorners: async () => null,
   saveReference: async () => {},
   saveCorners: async () => {},
+  clearReference: vi.fn(async () => {}),
 }));
 vi.mock("./save/saveImage", () => ({
   encodeJpeg: async () => new File(["x"], "x.jpg"),
@@ -42,6 +44,7 @@ function pick(label: string, name: string) {
 beforeEach(() => stubStageSize(800, 600));
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.mocked(warp).mockClear();
 });
 
@@ -65,6 +68,24 @@ describe("App", () => {
     await straightenPhoto();
     pick("Reference library", "reference.jpg");
     await waitFor(() => expect(warp).toHaveBeenCalledTimes(2));
+  });
+
+  it("clears both photos and the stored reference after you confirm", async () => {
+    vi.stubGlobal("confirm", () => true);
+    render(<App />);
+    await straightenPhoto();
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(clearReference).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Photo 2 camera" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Showing photo 1" })).toBeDisabled();
+  });
+
+  it("keeps everything when you decline the confirmation", async () => {
+    vi.stubGlobal("confirm", () => false);
+    render(<App />);
+    await straightenPhoto();
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByRole("button", { name: "Showing photo 2" })).toBeEnabled();
   });
 
   it("keeps the previous photo 2 when you cancel a new one", async () => {

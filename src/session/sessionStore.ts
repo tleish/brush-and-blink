@@ -38,6 +38,10 @@ export async function loadReference(): Promise<Blob | null> {
   return stored && new Blob([stored.bytes], { type: stored.type });
 }
 
+export async function clearReference(): Promise<void> {
+  await run("readwrite", (store) => store.delete("reference"));
+}
+
 export async function saveCorners(normalized: Quad): Promise<void> {
   await run("readwrite", (store) => store.put(normalized, "corners"));
 }

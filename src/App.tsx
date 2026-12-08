@@ -4,7 +4,7 @@ import { CornerEditor } from "./components/CornerEditor";
 import { fitWithin, fromNormalized, insetCorners, toNormalized, type Quad } from "./geometry/quad";
 import { canvasFromPixels, loadPhoto, MAX_SIDE, readPixels, releaseCanvas } from "./photo/photoInput";
 import { encodeJpeg, shareFile } from "./save/saveImage";
-import { loadCorners, loadReference, saveCorners, saveReference } from "./session/sessionStore";
+import { clearReference, loadCorners, loadReference, saveCorners, saveReference } from "./session/sessionStore";
 import { detect, warp } from "./vision/visionClient";
 
 type Editing = { image: HTMLCanvasElement; initialCorners: Quad; detectedCorners?: Quad | null; detecting: boolean };
@@ -83,6 +83,19 @@ export default function App() {
     setEditing(null);
   }
 
+  function onClear() {
+    if (!window.confirm("Remove photo 1 and photo 2?")) return;
+    if (reference) releaseCanvas(reference);
+    if (straightened) {
+      releaseCanvas(straightened.photo);
+      releaseCanvas(straightened.original);
+    }
+    setReference(null);
+    setStraightened(null);
+    setMessage(undefined);
+    clearReference();
+  }
+
   if (editing) {
     return (
       <CornerEditor
@@ -106,6 +119,7 @@ export default function App() {
       onPhoto={onPhoto}
       onAdjust={() => setEditing({ image: straightened!.original, initialCorners: straightened!.corners, detecting: false })}
       onSave={() => shareFile(straightened!.jpeg)}
+      onClear={onClear}
     />
   );
 }
