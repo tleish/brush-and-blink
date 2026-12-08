@@ -71,6 +71,7 @@ export function CornerEditor({ image, initialCorners, detectedCorners, detecting
   };
 
   const screenCorners = corners.map((p) => toScreenPoint(p, view));
+  const outlinePoints = screenCorners.map((p) => `${p.x},${p.y}`).join(" ");
 
   return (
     <div className="editor">
@@ -85,7 +86,8 @@ export function CornerEditor({ image, initialCorners, detectedCorners, detecting
       >
         <CanvasView source={image} view={view} stage={stage} />
         <svg className="overlay" width={stage.width} height={stage.height}>
-          <polygon points={screenCorners.map((p) => `${p.x},${p.y}`).join(" ")} className={valid ? "outline" : "outline invalid"} />
+          <polygon points={outlinePoints} className="outline-halo" />
+          <polygon points={outlinePoints} className={valid ? "outline" : "outline invalid"} />
           {screenCorners.map((p, i) => (
             <rect
               key={CORNER_NAMES[i]}

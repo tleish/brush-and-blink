@@ -139,10 +139,18 @@ button[aria-pressed="true"] {
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
 }
 
+.outline-halo {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.7);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
 .outline {
   fill: none;
   stroke: var(--line);
-  stroke-width: 1;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
 }
 
 .outline.invalid {
