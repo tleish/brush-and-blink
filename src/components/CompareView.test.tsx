@@ -88,6 +88,19 @@ describe("CompareView", () => {
     expect(stage).toHaveAttribute("data-zoom", "1");
   });
 
+  it("shows and hides crosshairs through the exact middle of the photo", () => {
+    renderCompare({ reference: canvas(), photo: canvas() });
+    const button = screen.getByRole("button", { name: "Crosshairs" });
+    expect(screen.queryByTestId("crosshairs")).not.toBeInTheDocument();
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    const [vertical, horizontal] = screen.getByTestId("crosshairs").querySelectorAll("line");
+    expect([vertical.getAttribute("x1"), vertical.getAttribute("y1"), vertical.getAttribute("x2"), vertical.getAttribute("y2")]).toEqual(["400", "0", "400", "600"]);
+    expect([horizontal.getAttribute("x1"), horizontal.getAttribute("y1"), horizontal.getAttribute("x2"), horizontal.getAttribute("y2")]).toEqual(["0", "300", "800", "300"]);
+    fireEvent.click(button);
+    expect(screen.queryByTestId("crosshairs")).not.toBeInTheDocument();
+  });
+
   it("disables Save without photo 2", () => {
     renderCompare({ reference: canvas() });
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();

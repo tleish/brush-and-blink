@@ -153,6 +153,13 @@ button[aria-pressed="true"] {
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
 }
 
+.crosshair-toggle {
+  position: fixed;
+  right: calc(24px + env(safe-area-inset-right));
+  bottom: calc(46px + env(safe-area-inset-bottom));
+  border-radius: 50%;
+}
+
 .outline {
   fill: none;
   stroke-width: 1.5;

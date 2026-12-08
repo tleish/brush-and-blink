@@ -1,6 +1,8 @@
-import { Camera, Crop, Image, Share, Trash2 } from "lucide-react";
+import { Camera, Crop, Crosshair, Image, Share, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PhotoButton } from "./PhotoButton";
+import type { Size, View } from "../geometry/quad";
+import { useOutlineColor, type OutlineColor } from "./outlineColor";
 import { CanvasView, fitView, useStageSize } from "./stage";
 import { usePinchZoom } from "./usePinchZoom";
 import { applyZoom } from "./zoom";
@@ -23,12 +25,15 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
   const [showing, setShowing] = useState<1 | 2>(photo ? 2 : 1);
 
   const { zoom, reset, handlers } = usePinchZoom(stageRef);
+  const [crosshairs, setCrosshairs] = useState(false);
+  const [outlineColor] = useOutlineColor();
 
   useEffect(() => setShowing(photo ? 2 : 1), [photo]);
   useEffect(reset, [reference, photo]);
 
   const current = showing === 2 ? photo : reference;
   const hint = message ?? (current ? undefined : emptyHint(showing, !!reference));
+  const view = current && applyZoom(fitView(current, stage), zoom);
 
   return (
     <div className="compare">
@@ -64,7 +69,8 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
         </div>
       </div>
       <div ref={stageRef} className="stage" data-testid="compare-stage" data-zoom={zoom.k} {...handlers}>
-        {current && <CanvasView source={current} view={applyZoom(fitView(current, stage), zoom)} stage={stage} />}
+        {current && view && <CanvasView source={current} view={view} stage={stage} />}
+        {current && view && crosshairs && <Crosshairs image={current} view={view} stage={stage} color={outlineColor} />}
         {hint && <p className="hint">{hint}</p>}
       </div>
       <button
@@ -74,7 +80,30 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
       >
         {showing}
       </button>
+      <button
+        className="icon crosshair-toggle"
+        aria-label="Crosshairs"
+        aria-pressed={crosshairs}
+        onClick={() => setCrosshairs((c) => !c)}
+      >
+        <Crosshair />
+      </button>
     </div>
+  );
+}
+
+function Crosshairs({ image, view, stage, color }: { image: Size; view: View; stage: Size; color: OutlineColor }) {
+  const left = view.offsetX;
+  const top = view.offsetY;
+  const right = left + image.width * view.scale;
+  const bottom = top + image.height * view.scale;
+  const centerX = (left + right) / 2;
+  const centerY = (top + bottom) / 2;
+  return (
+    <svg className="overlay" data-testid="crosshairs" width={stage.width} height={stage.height}>
+      <line x1={centerX} y1={top} x2={centerX} y2={bottom} className={`outline outline-${color}`} />
+      <line x1={left} y1={centerY} x2={right} y2={centerY} className={`outline outline-${color}`} />
+    </svg>
   );
 }
 

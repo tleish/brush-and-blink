@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { clampPoint, isConvex, nextCornerIndex, toScreenPoint, type Point, type Quad } from "../geometry/quad";
+import { useOutlineColor } from "./outlineColor";
 import { CanvasView, centeredView, fitView, useStageSize } from "./stage";
 
 const ZOOM = 3;
@@ -17,28 +18,6 @@ type Props = {
 };
 
 type Drag = { pointerId: number; start: Point; corner: Point };
-type OutlineColor = "black" | "white";
-
-const OUTLINE_KEY = "sightsize.outlineColor";
-
-function useOutlineColor(): [OutlineColor, (color: OutlineColor) => void] {
-  const [color, setColor] = useState<OutlineColor>(() => {
-    try {
-      return localStorage.getItem(OUTLINE_KEY) === "white" ? "white" : "black";
-    } catch {
-      return "black";
-    }
-  });
-  const update = (next: OutlineColor) => {
-    setColor(next);
-    try {
-      localStorage.setItem(OUTLINE_KEY, next);
-    } catch {
-      // Private browsing can block storage.
-    }
-  };
-  return [color, update];
-}
 
 export function CornerEditor({ image, initialCorners, detectedCorners, detecting, onDone, onCancel }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
