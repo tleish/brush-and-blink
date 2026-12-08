@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Vite prints a local URL and a network URL. To test on the iPad, open the network URL in Safari while the iPad and the computer are on the same Wi-Fi.
+Vite prints a local URL and a network URL. To test on an iPhone or iPad, open the network URL in Safari while the device and the computer are on the same Wi-Fi.
 
 ## Test
 
@@ -27,7 +27,7 @@ npm test
 
 Each push to `main` runs the tests, builds the app, and publishes it to `https://<your-user>.github.io/sightsize/`.
 
-## Install on the iPad
+## Install on iPhone or iPad
 
 1. Open the GitHub Pages URL in Safari.
 2. Tap Share, then tap Add to Home Screen.
