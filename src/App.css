@@ -75,10 +75,10 @@ body,
 .group-label {
   display: grid;
   place-items: center;
-  min-width: 22px;
+  width: 26px;
   height: 26px;
   border: 2px solid transparent;
-  border-radius: 7px;
+  border-radius: 50%;
   color: var(--text);
   font-size: 15px;
   font-weight: 700;
