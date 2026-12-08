@@ -38,9 +38,22 @@ describe("CompareView", () => {
     expect(screen.getByText(/pick a reference/i)).toBeInTheDocument();
   });
 
-  it("disables the toggle and Save without photo 2", () => {
+  it("toggles to an empty photo 2 slot and shows a hint", () => {
     renderCompare({ reference: canvas() });
-    expect(toggle()).toBeDisabled();
+    expect(toggle()).toHaveTextContent("1");
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveTextContent("2");
+    expect(screen.getByText(/no photo 2 yet/i)).toBeInTheDocument();
+  });
+
+  it("marks the slot labels blue only when filled", () => {
+    renderCompare({ reference: canvas() });
+    expect(screen.getByText("1", { selector: ".group-label" })).toHaveClass("filled");
+    expect(screen.getByText("2", { selector: ".group-label" })).not.toHaveClass("filled");
+  });
+
+  it("disables Save without photo 2", () => {
+    renderCompare({ reference: canvas() });
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Photo 2 camera" })).toBeEnabled();
   });

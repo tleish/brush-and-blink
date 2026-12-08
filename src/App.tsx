@@ -4,10 +4,18 @@ import { CornerEditor } from "./components/CornerEditor";
 import { fitWithin, fromNormalized, insetCorners, toNormalized, type Quad } from "./geometry/quad";
 import { canvasFromPixels, loadPhoto, MAX_SIDE, readPixels, releaseCanvas } from "./photo/photoInput";
 import { encodeJpeg, shareFile } from "./save/saveImage";
-import { clearReference, loadCorners, loadReference, saveCorners, saveReference } from "./session/sessionStore";
+import {
+  clearPhotos,
+  loadCorners,
+  loadOriginal,
+  loadReference,
+  saveCorners,
+  saveOriginal,
+  saveReference,
+} from "./session/sessionStore";
 import { detect, warp } from "./vision/visionClient";
 
-type Editing = { image: HTMLCanvasElement; initialCorners: Quad; detectedCorners?: Quad | null; detecting: boolean };
+type Editing = { image: HTMLCanvasElement; file?: File; initialCorners: Quad; detectedCorners?: Quad | null; detecting: boolean };
 type Straightened = { original: HTMLCanvasElement; corners: Quad; photo: HTMLCanvasElement; jpeg: File };
 
 const INSET = 0.1;
@@ -19,12 +27,22 @@ export default function App() {
   const [savedCorners, setSavedCorners] = useState<Quad | null>(null);
   const [message, setMessage] = useState<string>();
 
+  const report = (error: unknown) => setMessage(error instanceof Error ? error.message : String(error));
+
   useEffect(() => {
-    loadReference().then(async (blob) => blob && setReference(await loadPhoto(blob)));
-    loadCorners().then(setSavedCorners);
+    restore().catch(report);
   }, []);
 
-  const report = (error: unknown) => setMessage(error instanceof Error ? error.message : String(error));
+  async function restore() {
+    const [referenceFile, originalFile, corners] = await Promise.all([loadReference(), loadOriginal(), loadCorners()]);
+    setSavedCorners(corners);
+    if (!referenceFile) return;
+    const restoredReference = await loadPhoto(referenceFile);
+    setReference(restoredReference);
+    if (!originalFile || !corners) return;
+    const original = await loadPhoto(originalFile);
+    await straighten(original, fromNormalized(corners, original.width, original.height), restoredReference);
+  }
 
   async function straighten(original: HTMLCanvasElement, corners: Quad, target: HTMLCanvasElement) {
     setMessage("Straightening…");
@@ -56,7 +74,7 @@ export default function App() {
       const initialCorners = savedCorners
         ? fromNormalized(savedCorners, image.width, image.height)
         : insetCorners(image.width, image.height, INSET);
-      setEditing({ image, initialCorners, detecting: true });
+      setEditing({ image, file, initialCorners, detecting: true });
       const finish = (detectedCorners: Quad | null) =>
         setEditing((e) => (e?.image === image ? { ...e, detectedCorners, detecting: false } : e));
       detect(readPixels(image)).then(finish, () => finish(null));
@@ -66,8 +84,9 @@ export default function App() {
   }
 
   async function onDone(corners: Quad) {
-    const { image } = editing!;
+    const { image, file } = editing!;
     setEditing(null);
+    if (file) saveOriginal(file);
     const normalized = toNormalized(corners, image.width, image.height);
     setSavedCorners(normalized);
     saveCorners(normalized);
@@ -93,7 +112,7 @@ export default function App() {
     setReference(null);
     setStraightened(null);
     setMessage(undefined);
-    clearReference();
+    clearPhotos();
   }
 
   if (editing) {

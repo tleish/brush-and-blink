@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import App from "./App";
 import { stubStageSize } from "../test/stage";
 import { warp } from "./vision/visionClient";
-import { clearReference } from "./session/sessionStore";
+import { clearPhotos, loadCorners, loadOriginal, loadReference, saveOriginal } from "./session/sessionStore";
 
 function canvas(width: number, height: number) {
   const c = document.createElement("canvas");
@@ -23,11 +23,13 @@ vi.mock("./vision/visionClient", () => ({
   warp: vi.fn(async (_p: unknown, _c: unknown, width: number, height: number) => ({ data: new Uint8ClampedArray(4), width, height })),
 }));
 vi.mock("./session/sessionStore", () => ({
-  loadReference: async () => null,
-  loadCorners: async () => null,
+  loadReference: vi.fn(async () => null),
+  loadOriginal: vi.fn(async () => null),
+  loadCorners: vi.fn(async () => null),
   saveReference: async () => {},
+  saveOriginal: vi.fn(async () => {}),
   saveCorners: async () => {},
-  clearReference: vi.fn(async () => {}),
+  clearPhotos: vi.fn(async () => {}),
 }));
 vi.mock("./save/saveImage", () => ({
   encodeJpeg: async () => new File(["x"], "x.jpg"),
@@ -45,7 +47,7 @@ beforeEach(() => stubStageSize(800, 600));
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  vi.mocked(warp).mockClear();
+  vi.clearAllMocks();
 });
 
 async function straightenPhoto() {
@@ -53,13 +55,34 @@ async function straightenPhoto() {
   await waitFor(() => expect(screen.getByRole("button", { name: "Photo 2 camera" })).toBeEnabled());
   pick("Photo 2 camera", "photo.jpg");
   fireEvent.click(await screen.findByRole("button", { name: "Done" }));
-  await waitFor(() => expect(screen.getByRole("button", { name: "Showing photo 2" })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
 }
 
 describe("App", () => {
   it("warps photo 2 to the reference size", async () => {
     render(<App />);
     await straightenPhoto();
+    expect(vi.mocked(warp).mock.calls[0].slice(2)).toEqual([300, 200]);
+  });
+
+  it("saves the original photo 2 when you tap Done", async () => {
+    render(<App />);
+    await straightenPhoto();
+    expect(saveOriginal).toHaveBeenCalledTimes(1);
+  });
+
+  it("restores both photos after a reload", async () => {
+    vi.mocked(loadReference).mockResolvedValueOnce(new File(["x"], "reference.jpg"));
+    vi.mocked(loadOriginal).mockResolvedValueOnce(new File(["x"], "photo.jpg"));
+    vi.mocked(loadCorners).mockResolvedValueOnce([
+      { x: 0.1, y: 0.1 },
+      { x: 0.9, y: 0.1 },
+      { x: 0.9, y: 0.9 },
+      { x: 0.1, y: 0.9 },
+    ]);
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+    expect(screen.getByRole("button", { name: "Adjust corners" })).toBeEnabled();
     expect(vi.mocked(warp).mock.calls[0].slice(2)).toEqual([300, 200]);
   });
 
@@ -75,9 +98,10 @@ describe("App", () => {
     render(<App />);
     await straightenPhoto();
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-    expect(clearReference).toHaveBeenCalled();
+    expect(clearPhotos).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Photo 2 camera" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Showing photo 1" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Showing photo 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
   it("keeps everything when you decline the confirmation", async () => {
@@ -85,7 +109,7 @@ describe("App", () => {
     render(<App />);
     await straightenPhoto();
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-    expect(screen.getByRole("button", { name: "Showing photo 2" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   });
 
   it("keeps the previous photo 2 when you cancel a new one", async () => {
@@ -93,8 +117,9 @@ describe("App", () => {
     await straightenPhoto();
     pick("Photo 2 camera", "photo.jpg");
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
-    expect(screen.getByRole("button", { name: "Showing photo 2" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Adjust corners" })).toBeEnabled();
+    expect(saveOriginal).toHaveBeenCalledTimes(1);
     expect(warp).toHaveBeenCalledTimes(1);
   });
 });

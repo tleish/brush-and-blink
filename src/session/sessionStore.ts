@@ -28,18 +28,24 @@ async function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) 
 type StoredPhoto = { bytes: ArrayBuffer; type: string };
 
 // Bytes instead of a Blob, because Safari has had bugs storing Blobs in IndexedDB.
-export async function saveReference(photo: Blob): Promise<void> {
+async function savePhoto(key: string, photo: Blob): Promise<void> {
   const stored: StoredPhoto = { bytes: await photo.arrayBuffer(), type: photo.type };
-  await run("readwrite", (store) => store.put(stored, "reference"));
+  await run("readwrite", (store) => store.put(stored, key));
 }
 
-export async function loadReference(): Promise<Blob | null> {
-  const stored = await run<StoredPhoto>("readonly", (store) => store.get("reference"));
+async function loadPhoto(key: string): Promise<Blob | null> {
+  const stored = await run<StoredPhoto>("readonly", (store) => store.get(key));
   return stored && new Blob([stored.bytes], { type: stored.type });
 }
 
-export async function clearReference(): Promise<void> {
+export const saveReference = (photo: Blob) => savePhoto("reference", photo);
+export const loadReference = () => loadPhoto("reference");
+export const saveOriginal = (photo: Blob) => savePhoto("original", photo);
+export const loadOriginal = () => loadPhoto("original");
+
+export async function clearPhotos(): Promise<void> {
   await run("readwrite", (store) => store.delete("reference"));
+  await run("readwrite", (store) => store.delete("original"));
 }
 
 export async function saveCorners(normalized: Quad): Promise<void> {

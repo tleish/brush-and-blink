@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import type { Quad } from "../geometry/quad";
-import { clearReference, loadCorners, loadReference, saveCorners, saveReference } from "./sessionStore";
+import { clearPhotos, loadCorners, loadOriginal, loadReference, saveCorners, saveOriginal, saveReference } from "./sessionStore";
 
 const corners: Quad = [
   { x: 0.1, y: 0.1 },
@@ -23,11 +23,19 @@ describe("sessionStore", () => {
     expect(await loadCorners()).toEqual(corners);
   });
 
-  it("clears the reference but keeps the corners", async () => {
+  it("loads back the saved original photo 2", async () => {
+    await saveOriginal(new Blob(["photo 2"], { type: "image/jpeg" }));
+    const original = await loadOriginal();
+    expect(await original!.text()).toBe("photo 2");
+  });
+
+  it("clears both photos but keeps the corners", async () => {
     await saveReference(new Blob(["photo"], { type: "image/jpeg" }));
+    await saveOriginal(new Blob(["photo 2"], { type: "image/jpeg" }));
     await saveCorners(corners);
-    await clearReference();
+    await clearPhotos();
     expect(await loadReference()).toBeNull();
+    expect(await loadOriginal()).toBeNull();
     expect(await loadCorners()).toEqual(corners);
   });
 

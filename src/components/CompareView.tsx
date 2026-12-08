@@ -23,13 +23,13 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
   useEffect(() => setShowing(photo ? 2 : 1), [photo]);
 
   const current = showing === 2 ? photo : reference;
-  const hint = message ?? (reference ? undefined : "Pick a reference image to start.");
+  const hint = message ?? (current ? undefined : emptyHint(showing, !!reference));
 
   return (
     <div className="compare">
       <div className="toolbar compare-toolbar">
         <div className="group">
-          <span className="group-label">1</span>
+          <span className={reference ? "group-label filled" : "group-label"}>1</span>
           <PhotoButton ariaLabel="Reference library" onFile={onReference}>
             <Image />
           </PhotoButton>
@@ -38,7 +38,7 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
           </PhotoButton>
         </div>
         <div className="group">
-          <span className="group-label">2</span>
+          <span className={photo ? "group-label filled" : "group-label"}>2</span>
           <PhotoButton ariaLabel="Photo 2 camera" camera disabled={!reference} onFile={onPhoto}>
             <Camera />
           </PhotoButton>
@@ -65,11 +65,15 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
       <button
         className="toggle"
         aria-label={`Showing photo ${showing}`}
-        disabled={!photo}
         onClick={() => setShowing((s) => (s === 1 ? 2 : 1))}
       >
         {showing}
       </button>
     </div>
   );
+}
+
+function emptyHint(slot: 1 | 2, hasReference: boolean): string {
+  if (slot === 1 || !hasReference) return "Pick a reference image to start.";
+  return "No photo 2 yet. Take a photo of your work.";
 }

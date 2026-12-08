@@ -71,10 +71,14 @@ body,
 }
 
 .group-label {
-  color: var(--accent);
+  color: var(--text);
   font-size: 15px;
   font-weight: 700;
   padding-right: 2px;
+}
+
+.group-label.filled {
+  color: var(--accent);
 }
 
 button.icon {
