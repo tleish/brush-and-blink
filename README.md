@@ -4,6 +4,8 @@ Sightsize is an iOS web app for drawing and painting practice. You pick a refere
 
 All image work happens in the browser. No photo leaves the device.
 
+Open the app: https://tleish.github.io/sightsize/
+
 ## Run locally
 
 ```sh
@@ -25,7 +27,7 @@ npm test
 2. Push this project to the `main` branch.
 3. In the repository, open Settings > Pages and set Source to "GitHub Actions".
 
-Each push to `main` runs the tests, builds the app, and publishes it to `https://<your-user>.github.io/sightsize/`.
+Each push to `main` runs the tests, builds the app, and publishes it to GitHub Pages.
 
 ## Install on iPhone or iPad
 
