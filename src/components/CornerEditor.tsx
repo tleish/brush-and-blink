@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { clampPoint, isConvex, nextCornerIndex, toScreenPoint, type Point, type Quad } from "../geometry/quad";
 import { CanvasView, centeredView, fitView, useStageSize } from "./stage";
@@ -128,8 +129,10 @@ export function CornerEditor({ image, initialCorners, detectedCorners, detecting
           ))}
         </svg>
       </div>
+      <button className="icon close" aria-label="Cancel" onClick={onCancel}>
+        <X />
+      </button>
       <div className="toolbar">
-        <button onClick={onCancel}>Cancel</button>
         <span className="status">{detecting ? "Detecting…" : ""}</span>
         <button
           className="icon"

@@ -115,6 +115,13 @@ describe("CornerEditor", () => {
     expect(onDone).toHaveBeenCalledWith(corners);
   });
 
+  it("cancels with the close button", () => {
+    const onCancel = vi.fn();
+    renderEditor({ onCancel });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+
   it("draws a black outline that toggles to white", () => {
     const { container } = renderEditor();
     const outline = () => container.querySelectorAll("polygon");

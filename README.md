@@ -1,6 +1,6 @@
 # Sightsize
 
-Sightsize is an iPad web app for drawing and painting practice. You pick a reference image (photo 1) and take a photo of your work (photo 2). The app straightens photo 2 to the exact size of photo 1, and one button toggles between the two photos.
+Sightsize is an iOS web app for drawing and painting practice. You pick a reference image (photo 1) and take a photo of your work (photo 2). The app straightens photo 2 to the exact size of photo 1, and one button toggles between the two photos.
 
 All image work happens in the browser. No photo leaves the device.
 

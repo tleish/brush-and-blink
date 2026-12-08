@@ -152,6 +152,18 @@ button[aria-pressed="true"] {
   stroke: #fff;
 }
 
+.editor {
+  position: relative;
+}
+
+button.close {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  border-radius: 50%;
+  background: rgb(28 28 30 / 0.85);
+}
+
 .editor .toolbar button:not(.icon) {
   padding: 0 12px;
 }
