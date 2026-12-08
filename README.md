@@ -1,6 +1,6 @@
 # Sightsize
 
-Sightsize is an iOS web app for drawing and painting practice. You pick a reference image (photo 1) and take a photo of your work (photo 2). The app straightens photo 2 to the exact size of photo 1, and one button toggles between the two photos.
+Sightsize is a web app for drawing and painting practice. It works in the browser on phones, tablets, and desktop computers. You pick a reference image (photo 1) and take a photo of your work (photo 2). The app straightens photo 2 to the exact size of photo 1, and one button toggles between the two photos.
 
 All image work happens in the browser. No photo leaves the device.
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Vite prints a local URL and a network URL. To test on an iPhone or iPad, open the network URL in Safari while the device and the computer are on the same Wi-Fi.
+Vite prints a local URL and a network URL. To test on a phone or tablet, open the network URL in its browser while the device and the computer are on the same Wi-Fi.
 
 ## Test
 
@@ -29,10 +29,10 @@ npm test
 
 Each push to `main` runs the tests, builds the app, and publishes it to GitHub Pages.
 
-## Install on iPhone or iPad
+## Install on a phone or tablet
 
-1. Open the GitHub Pages URL in Safari.
-2. Tap Share, then tap Add to Home Screen.
+- iPhone or iPad: open the app URL in Safari, tap Share, then tap Add to Home Screen.
+- Android: open the app URL in Chrome, open the menu, then tap Add to Home screen (or Install app).
 
 The app then opens full screen and works offline after the first load.
 
@@ -47,4 +47,6 @@ The app then opens full screen and works offline after the first load.
    - Tap Zoom for 3x zoom on the selected corner.
 4. Tap Done.
 5. Tap the round button to toggle between photo 1 and photo 2.
-6. Tap the share icon to save photo 2 to Photos through the share sheet.
+6. Tap the share icon to save photo 2. On a phone or tablet, the share sheet opens. On a desktop computer, the browser downloads a JPEG file.
+
+On a desktop computer, the camera icon opens a file picker, and pinch zoom needs a trackpad or a touch screen.
