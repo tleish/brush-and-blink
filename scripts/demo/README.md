@@ -30,7 +30,7 @@ The work files go to `tmp/demo/`, which git ignores. The GIF is about 500 KB.
 ## Change the demo
 
 - To change the steps or the timing, edit the end of `record.mjs`. Each `hold(ms)` saves one frame that stays visible for `ms` milliseconds. `tap(selector, action)` shows a dot on the element, then runs the action.
-- If the UI changes, update the selectors in `record.mjs` (for example `[aria-label="Photo 1 gallery"]`, the add tiles, and `.toggle`). `setFile(tile, file)` sets the file input that follows an add tile.
+- If the UI changes, update the selectors in `record.mjs` (for example `[aria-label="Photo 1 gallery"]`, the Add menu, and `.toggle`). `setFile(button, file)` sets the file input that follows a button in the Add menu.
 - If the layout changes, check the pinch center in `record.mjs` (`pinch(320, 500, ...)`). It must be on the turban tail.
 - To make the GIF smaller, lower the width or `max_colors` in `build-gif.py`, or raise `--lossy`. Also, each toggle adds about 40 to 60 KB.
 

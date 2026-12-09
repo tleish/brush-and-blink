@@ -443,3 +443,45 @@ button.danger {
 .handle.selected {
   stroke: var(--accent);
 }
+
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  background: rgb(0 0 0 / 0.5);
+}
+
+.add-menu {
+  display: grid;
+  gap: 8px;
+  width: min(400px, 100%);
+}
+
+button.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--accent);
+  font-size: 17px;
+}
+
+button.menu-item.cancel {
+  margin-top: 4px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.menu-note {
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+  font-size: 14px;
+}

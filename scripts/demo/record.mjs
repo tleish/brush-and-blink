@@ -41,7 +41,7 @@ const tap = async (selector, action) => {
   await dots([]);
 };
 const click = (selector) => () => evaluate(`document.querySelector(${JSON.stringify(selector)}).click(); 1`);
-// The add tiles keep their file input right after the button.
+// The Add menu buttons keep their file input right after the button.
 const setFile = async (tile, file) => {
   const { root } = (await send("DOM.getDocument")).result;
   const { nodeId } = (await send("DOM.querySelector", { nodeId: root.nodeId, selector: `${tile} + input` })).result;
@@ -70,14 +70,18 @@ await evaluate("localStorage.clear(); new Promise((r) => { const q = indexedDB.d
 await send("Page.reload");
 await sleep(2500);
 
-const LIBRARY = '[aria-label="Add from library"]';
-const CAMERA = '[aria-label="Add from camera"]';
+const ADD = '[aria-label="Add photo"]';
+const LIBRARY = '[aria-label="Photo library"]';
+const CAMERA = '[aria-label="Camera"]';
 const SKIP = ".editor-header button:not(.icon):not(.size-chip)";
 
 await hold(700);
 await tap('[aria-label="Photo 1 gallery"]', click('[aria-label="Photo 1 gallery"]'));
 await sleep(300);
 await hold(500);
+await tap(ADD, click(ADD));
+await sleep(300);
+await hold(600);
 await tap(LIBRARY, () => setFile(LIBRARY, reference));
 await sleep(2500);
 await hold(700);
@@ -88,6 +92,9 @@ await hold(800);
 await tap('[aria-label="Photo 2 gallery"]', click('[aria-label="Photo 2 gallery"]'));
 await sleep(300);
 await hold(700);
+await tap(ADD, click(ADD));
+await sleep(300);
+await hold(600);
 await tap(CAMERA, () => setFile(CAMERA, photo));
 await sleep(3000);
 await hold(1200);

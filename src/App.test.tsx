@@ -63,7 +63,8 @@ async function openGallery(slot: 1 | 2) {
 }
 
 function addFromLibrary(content: string) {
-  const input = screen.getByRole("button", { name: "Add from library" }).nextElementSibling as HTMLInputElement;
+  fireEvent.click(screen.getByRole("button", { name: "Add photo" }));
+  const input = screen.getByRole("button", { name: "Photo library" }).nextElementSibling as HTMLInputElement;
   act(() => {
     fireEvent.change(input, { target: { files: [new File([content], "photo.jpg", { type: "image/jpeg" })] } });
   });

@@ -1,9 +1,10 @@
-import { Camera, Check, Image, ImageOff, Plus, X } from "lucide-react";
+import { Check, Image, ImageOff, Plus, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ImageMeta, Slots } from "../gallery/galleryStore";
 import { fromStoredBytes } from "../gallery/imageRender";
 import type { Slot } from "./CompareView";
-import { PhotoButton } from "./PhotoButton";
+import { imageFromPaste } from "../photo/clipboardImage";
+import { AddMenu } from "./AddMenu";
 
 type Props = {
   images: ImageMeta[];
@@ -26,6 +27,19 @@ export function GalleryView({ images, slots, target, message, onPick, onImport, 
   const [selected, setSelected] = useState<string[]>([]);
   const exportFiles = useExportFiles(selected, loadExport);
   const [broken, setBroken] = useState<Set<string>>(new Set());
+  const [adding, setAdding] = useState(false);
+  const importRef = useRef(onImport);
+  importRef.current = onImport;
+
+  useEffect(() => {
+    if (selecting) return;
+    const onPaste = (event: ClipboardEvent) => {
+      const file = imageFromPaste(event.clipboardData);
+      if (file) importRef.current(file);
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [selecting]);
   const grid = useRef<HTMLUListElement>(null);
   const allSelected = sorted.length > 0 && selected.length === sorted.length;
 
@@ -105,25 +119,25 @@ export function GalleryView({ images, slots, target, message, onPick, onImport, 
           </li>
         ))}
         {!selecting && (
-          <>
-            <li>
-              <PhotoButton ariaLabel="Add from library" className="add-tile" onFile={onImport}>
-                <AddIcon>
-                  <Image />
-                </AddIcon>
-              </PhotoButton>
-            </li>
-            <li>
-              <PhotoButton ariaLabel="Add from camera" className="add-tile" camera onFile={onImport}>
-                <AddIcon>
-                  <Camera />
-                </AddIcon>
-              </PhotoButton>
-            </li>
-          </>
+          <li>
+            <button className="add-tile" aria-label="Add photo" onClick={() => setAdding(true)}>
+              <AddIcon>
+                <Image />
+              </AddIcon>
+            </button>
+          </li>
         )}
       </ul>
       {!images.length && <p className="hint gallery-hint">Add a photo to start.</p>}
+      {adding && (
+        <AddMenu
+          onFile={(file) => {
+            setAdding(false);
+            onImport(file);
+          }}
+          onClose={() => setAdding(false)}
+        />
+      )}
       {message && <p className="gallery-message">{message}</p>}
       {selecting && (
         <div className="toolbar gallery-actions">

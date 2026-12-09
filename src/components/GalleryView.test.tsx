@@ -2,6 +2,14 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { StrictMode } from "react";
 import type { ImageMeta, Slots } from "../gallery/galleryStore";
 import { GalleryView } from "./GalleryView";
+import { canReadClipboard, clipboardHasImage, readClipboardImage } from "../photo/clipboardImage";
+
+vi.mock("../photo/clipboardImage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../photo/clipboardImage")>()),
+  canReadClipboard: vi.fn(() => true),
+  clipboardHasImage: vi.fn(async () => null),
+  readClipboardImage: vi.fn(async () => null),
+}));
 
 function image(id: string, createdAt: number): ImageMeta {
   return { id, createdAt, crop: null, width: 40, height: 30, thumbnail: { bytes: new ArrayBuffer(1), type: "image/jpeg" } };
@@ -44,19 +52,19 @@ describe("GalleryView", () => {
     expect(screen.getByRole("heading", { name: "Choose photo 2" })).toBeInTheDocument();
   });
 
-  it("lists images oldest first, then the add tiles", () => {
+  it("lists images oldest first, then the add tile", () => {
     renderGallery({ images: [images[2], images[0], images[1]] });
     expect(thumbnails().map((t) => t.getAttribute("data-id"))).toEqual(["a", "b", "c"]);
     const grid = screen.getByRole("list");
     const items = within(grid).getAllByRole("listitem");
-    expect(within(items.at(-2)!).getByRole("button", { name: "Add from library" })).toBeInTheDocument();
-    expect(within(items.at(-1)!).getByRole("button", { name: "Add from camera" })).toBeInTheDocument();
+    expect(within(items.at(-1)!).getByRole("button", { name: "Add photo" })).toBeInTheDocument();
+    expect(items).toHaveLength(4);
   });
 
-  it("shows the add tiles and a hint when empty", () => {
+  it("shows the add tile and a hint when empty", () => {
     renderGallery({ images: [] });
     expect(screen.getByText("Add a photo to start.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add from camera" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add photo" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete all" })).toBeDisabled();
   });
 
@@ -74,9 +82,21 @@ describe("GalleryView", () => {
     expect(onPick).toHaveBeenCalledWith("b");
   });
 
-  it("imports a file from an add tile", () => {
+  it("offers photo library, camera, and paste after you tap Add", () => {
+    renderGallery();
+    fireEvent.click(screen.getByRole("button", { name: "Add photo" }));
+    const menu = screen.getByRole("dialog", { name: "Add photo" });
+    for (const name of ["Photo library", "Camera", "Paste", "Cancel"]) {
+      expect(within(menu).getByRole("button", { name })).toBeInTheDocument();
+    }
+    fireEvent.click(within(menu).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("imports a file from the photo library", () => {
     const { onImport } = renderGallery();
-    const input = screen.getByRole("button", { name: "Add from library" }).nextElementSibling as HTMLInputElement;
+    fireEvent.click(screen.getByRole("button", { name: "Add photo" }));
+    const input = screen.getByRole("button", { name: "Photo library" }).nextElementSibling as HTMLInputElement;
     const file = new File(["x"], "new.jpg");
     fireEvent.change(input, { target: { files: [file] } });
     expect(onImport).toHaveBeenCalledWith(file);
@@ -92,7 +112,7 @@ describe("GalleryView", () => {
     const { onPick } = renderGallery();
     fireEvent.click(screen.getByRole("button", { name: "Select" }));
     expect(screen.getByRole("heading", { name: "0 selected" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add from camera" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add photo" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete 0" })).toBeDisabled();
     fireEvent.click(thumbnails()[0]);
     fireEvent.click(thumbnails()[2]);
@@ -171,5 +191,46 @@ describe("GalleryView", () => {
     for (const thumbnail of thumbnails()) {
       expect(revoked.has(thumbnail.querySelector("img")!.getAttribute("src")!)).toBe(false);
     }
+  });
+
+  it("pastes an image from the clipboard", async () => {
+    const image = new File(["png"], "pasted.png", { type: "image/png" });
+    vi.mocked(readClipboardImage).mockResolvedValueOnce(image);
+    const { onImport } = renderGallery();
+    fireEvent.click(screen.getByRole("button", { name: "Add photo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Paste" }));
+    await waitFor(() => expect(onImport).toHaveBeenCalledWith(image));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("grays out Paste after it finds no image", async () => {
+    const { onImport } = renderGallery();
+    fireEvent.click(screen.getByRole("button", { name: "Add photo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Paste" }));
+    expect(await screen.findByText("No image on the clipboard")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Paste" })).toBeDisabled();
+    expect(onImport).not.toHaveBeenCalled();
+  });
+
+  it("grays out Paste when the clipboard cannot be read or has no image", async () => {
+    vi.mocked(canReadClipboard).mockReturnValueOnce(false);
+    renderGallery();
+    fireEvent.click(screen.getByRole("button", { name: "Add photo" }));
+    expect(screen.getByRole("button", { name: "Paste" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    vi.mocked(clipboardHasImage).mockResolvedValueOnce(false);
+    fireEvent.click(screen.getByRole("button", { name: "Add photo" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Paste" })).toBeDisabled());
+  });
+
+  it("imports an image pasted with the keyboard", () => {
+    const { onImport } = renderGallery();
+    const image = new File(["png"], "image.png", { type: "image/png" });
+    const event = new Event("paste") as ClipboardEvent;
+    Object.defineProperty(event, "clipboardData", { value: { files: [image] } });
+    act(() => {
+      document.dispatchEvent(event);
+    });
+    expect(onImport).toHaveBeenCalledWith(image);
   });
 });
