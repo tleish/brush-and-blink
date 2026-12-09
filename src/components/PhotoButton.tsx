@@ -1,12 +1,12 @@
 import { useRef, type ReactNode } from "react";
 
-type Props = { children: ReactNode; ariaLabel: string; camera?: boolean; disabled?: boolean; onFile: (file: File) => void };
+type Props = { children: ReactNode; ariaLabel: string; camera?: boolean; disabled?: boolean; className?: string; onFile: (file: File) => void };
 
-export function PhotoButton({ children, ariaLabel, camera, disabled, onFile }: Props) {
+export function PhotoButton({ children, ariaLabel, camera, disabled, className = "icon", onFile }: Props) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button className="icon" aria-label={ariaLabel} disabled={disabled} onClick={() => input.current!.click()}>
+      <button className={className} aria-label={ariaLabel} disabled={disabled} onClick={() => input.current!.click()}>
         {children}
       </button>
       <input

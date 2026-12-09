@@ -1,7 +1,9 @@
-import { ScanSearch, X } from "lucide-react";
+import { ScanSearch, X, ZoomIn } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { clampPoint, isConvex, nextCornerIndex, toScreenPoint, type Point, type Quad } from "../geometry/quad";
+import type { CanvasSize } from "../gallery/cropSize";
 import { useOutlineColor } from "./outlineColor";
+import { SizeChip } from "./SizeChip";
 import { CanvasView, centeredView, fitView, useStageSize } from "./stage";
 
 const ZOOM = 3;
@@ -11,21 +13,25 @@ const CORNER_NAMES = ["top-left", "top-right", "bottom-right", "bottom-left"];
 type Props = {
   image: HTMLCanvasElement;
   initialCorners: Quad;
+  initialSize: CanvasSize;
+  canSkip: boolean;
   autoDetect: boolean;
   detect: () => Promise<Quad | null>;
-  onDone: (corners: Quad) => void;
+  onDone: (corners: Quad, size: CanvasSize) => void;
+  onSkip: () => void;
   onCancel: () => void;
 };
 
 type Drag = { pointerId: number; start: Point; corner: Point };
 
-export function CornerEditor({ image, initialCorners, autoDetect, detect, onDone, onCancel }: Props) {
+export function CornerEditor({ image, initialCorners, initialSize, canSkip, autoDetect, detect, onDone, onSkip, onCancel }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const stage = useStageSize(stageRef);
   const [corners, setCorners] = useState(initialCorners);
   const [selected, setSelected] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   const [status, setStatus] = useState("");
+  const [size, setSize] = useState(initialSize);
   const [outlineColor, setOutlineColor] = useOutlineColor();
   const drag = useRef<Drag | null>(null);
   const moved = useRef(false);
@@ -92,6 +98,14 @@ export function CornerEditor({ image, initialCorners, autoDetect, detect, onDone
 
   return (
     <div className="editor">
+      <div className="toolbar editor-header">
+        <SizeChip value={size} onChange={setSize} />
+        <span className="spacer" />
+        {canSkip && <button onClick={onSkip}>Skip</button>}
+        <button className="icon" aria-label="Cancel" onClick={onCancel}>
+          <X />
+        </button>
+      </div>
       <div
         ref={stageRef}
         className="stage"
@@ -105,7 +119,7 @@ export function CornerEditor({ image, initialCorners, autoDetect, detect, onDone
         <svg className="overlay" width={stage.width} height={stage.height}>
           <polygon points={outlinePoints} className={`outline outline-${outlineColor}${valid ? "" : " invalid"}`} />
           {screenCorners.map((p, i) => (
-            <rect
+            <circle
               key={CORNER_NAMES[i]}
               role="button"
               aria-label={`${CORNER_NAMES[i]} corner`}
@@ -113,19 +127,15 @@ export function CornerEditor({ image, initialCorners, autoDetect, detect, onDone
               data-index={i}
               data-x={p.x}
               data-y={p.y}
-              x={p.x - HANDLE_SIZE / 2}
-              y={p.y - HANDLE_SIZE / 2}
-              width={HANDLE_SIZE}
-              height={HANDLE_SIZE}
+              cx={p.x}
+              cy={p.y}
+              r={HANDLE_SIZE / 2}
               className={i === selected ? "handle selected" : "handle"}
             />
           ))}
         </svg>
       </div>
-      <button className="icon close" aria-label="Cancel" onClick={onCancel}>
-        <X />
-      </button>
-      <div className="toolbar">
+      <div className="toolbar editor-tools">
         <span className="status">{status}</span>
         <button className="icon" aria-label="Detect corners" onClick={() => runDetection(true)}>
           <ScanSearch />
@@ -137,11 +147,11 @@ export function CornerEditor({ image, initialCorners, autoDetect, detect, onDone
         >
           <span className={`swatch swatch-${outlineColor}`} />
         </button>
-        <button onClick={() => setZoomed((z) => !z)} aria-pressed={zoomed}>
-          Zoom
+        <button className="icon" aria-label="Zoom" aria-pressed={zoomed} onClick={() => setZoomed((z) => !z)}>
+          <ZoomIn />
         </button>
         <button onClick={() => setSelected(nextCornerIndex)}>Next</button>
-        <button className="primary" disabled={!valid} onClick={() => onDone(corners)}>
+        <button className="primary" disabled={!valid} onClick={() => onDone(corners, size)}>
           Done
         </button>
       </div>

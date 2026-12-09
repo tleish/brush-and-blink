@@ -1,70 +1,55 @@
-import { Camera, Crop, Crosshair, Image, Share, Trash2 } from "lucide-react";
+import { Crop, Crosshair, Images, Share } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { PhotoButton } from "./PhotoButton";
 import type { Size, View } from "../geometry/quad";
 import { useOutlineColor, type OutlineColor } from "./outlineColor";
 import { CanvasView, fitView, useStageSize } from "./stage";
 import { usePinchZoom } from "./usePinchZoom";
 import { applyZoom } from "./zoom";
 
+export type Slot = 1 | 2;
+
 type Props = {
-  reference: HTMLCanvasElement | null;
-  photo: HTMLCanvasElement | null;
-  canAdjust: boolean;
+  slot1: HTMLCanvasElement | null;
+  slot2: HTMLCanvasElement | null;
+  showing: Slot;
+  canSave: boolean;
   message?: string;
-  onReference: (file: File) => void;
-  onPhoto: (file: File) => void;
-  onAdjust: () => void;
+  onShow: (slot: Slot) => void;
+  onGallery: (slot: Slot) => void;
+  onCrop: () => void;
   onSave: () => void;
-  onClear: () => void;
 };
 
-export function CompareView({ reference, photo, canAdjust, message, onReference, onPhoto, onAdjust, onSave, onClear }: Props) {
+export function CompareView({ slot1, slot2, showing, canSave, message, onShow, onGallery, onCrop, onSave }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const stage = useStageSize(stageRef);
-  const [showing, setShowing] = useState<1 | 2>(photo ? 2 : 1);
-
   const { zoom, reset, handlers } = usePinchZoom(stageRef);
   const [crosshairs, setCrosshairs] = useState(false);
   const [outlineColor] = useOutlineColor();
 
-  useEffect(() => setShowing(photo ? 2 : 1), [photo]);
-  useEffect(reset, [reference, photo]);
+  useEffect(reset, [slot1, slot2]);
 
-  const current = showing === 2 ? photo : reference;
-  const hint = message ?? (current ? undefined : emptyHint(showing, !!reference));
+  const current = showing === 2 ? slot2 : slot1;
+  const hint = message ?? (current ? undefined : HINTS[showing]);
   const view = current && applyZoom(fitView(current, stage), zoom);
 
   return (
     <div className="compare">
       <div className="toolbar compare-toolbar">
+        {([1, 2] as const).map((slot) => (
+          <div className="group" key={slot}>
+            <span className={slotLabelClass(!!(slot === 1 ? slot1 : slot2), showing === slot)}>{slot}</span>
+            <button className="icon" aria-label={`Photo ${slot} gallery`} onClick={() => onGallery(slot)}>
+              <Images />
+            </button>
+          </div>
+        ))}
         <div className="group">
-          <span className={slotLabelClass(!!reference, showing === 1)}>1</span>
-          <PhotoButton ariaLabel="Reference library" onFile={onReference}>
-            <Image />
-          </PhotoButton>
-          <PhotoButton ariaLabel="Reference camera" camera onFile={onReference}>
-            <Camera />
-          </PhotoButton>
-        </div>
-        <div className="group">
-          <span className={slotLabelClass(!!photo, showing === 2)}>2</span>
-          <PhotoButton ariaLabel="Photo 2 camera" camera disabled={!reference} onFile={onPhoto}>
-            <Camera />
-          </PhotoButton>
-          <PhotoButton ariaLabel="Photo 2 library" disabled={!reference} onFile={onPhoto}>
-            <Image />
-          </PhotoButton>
-        </div>
-        <div className="group">
-          <button className="icon" aria-label="Adjust corners" disabled={!canAdjust} onClick={onAdjust}>
+          <button className="icon" aria-label="Crop" disabled={!current} onClick={onCrop}>
             <Crop />
           </button>
-          <button className="icon" aria-label="Save" disabled={!photo} onClick={onSave}>
+          <button className="icon" aria-label="Save" disabled={!current || !canSave} onClick={onSave}>
             <Share />
-          </button>
-          <button className="icon" aria-label="Clear" disabled={!reference} onClick={onClear}>
-            <Trash2 />
           </button>
         </div>
       </div>
@@ -73,11 +58,7 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
         {current && view && crosshairs && <Crosshairs image={current} view={view} stage={stage} color={outlineColor} />}
         {hint && <p className="hint">{hint}</p>}
       </div>
-      <button
-        className="toggle"
-        aria-label={`Showing photo ${showing}`}
-        onClick={() => setShowing((s) => (s === 1 ? 2 : 1))}
-      >
+      <button className="toggle" aria-label={`Showing photo ${showing}`} onClick={() => onShow(showing === 1 ? 2 : 1)}>
         {showing}
       </button>
       <button
@@ -91,6 +72,11 @@ export function CompareView({ reference, photo, canAdjust, message, onReference,
     </div>
   );
 }
+
+const HINTS: Record<Slot, string> = {
+  1: "Tap the gallery button next to 1 to choose a reference.",
+  2: "Tap the gallery button next to 2 to add a photo of your work.",
+};
 
 function Crosshairs({ image, view, stage, color }: { image: Size; view: View; stage: Size; color: OutlineColor }) {
   const left = view.offsetX;
@@ -109,9 +95,4 @@ function Crosshairs({ image, view, stage, color }: { image: Size; view: View; st
 
 function slotLabelClass(filled: boolean, active: boolean): string {
   return ["group-label", filled && "filled", active && "active"].filter(Boolean).join(" ");
-}
-
-function emptyHint(slot: 1 | 2, hasReference: boolean): string {
-  if (slot === 1 || !hasReference) return "Pick a reference image to start.";
-  return "No photo 2 yet. Take a photo of your work.";
 }

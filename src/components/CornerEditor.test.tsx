@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Quad } from "../geometry/quad";
 import { CornerEditor } from "./CornerEditor";
 import { stubStageSize } from "../../test/stage";
@@ -23,9 +23,12 @@ function renderEditor(props: Partial<Parameters<typeof CornerEditor>[0]> = {}) {
     <CornerEditor
       image={image()}
       initialCorners={corners}
+      initialSize="auto"
+      canSkip={false}
       autoDetect={false}
       detect={async () => null}
       onDone={onDone}
+      onSkip={() => {}}
       onCancel={() => {}}
       {...props}
     />,
@@ -144,7 +147,25 @@ describe("CornerEditor", () => {
   it("reports the corners when you tap Done", () => {
     const { onDone } = renderEditor();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(onDone).toHaveBeenCalledWith(corners);
+    expect(onDone).toHaveBeenCalledWith(corners, "auto");
+  });
+
+  it("reports the canvas size you pick", () => {
+    const { onDone } = renderEditor({ initialSize: { width: 9, height: 12 } });
+    fireEvent.click(screen.getByRole("button", { name: "Canvas size: 9 × 12" }));
+    fireEvent.click(screen.getByRole("button", { name: "16 × 20" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onDone).toHaveBeenCalledWith(corners, { width: 16, height: 20 });
+  });
+
+  it("shows Skip only when the crop can be skipped", () => {
+    renderEditor();
+    expect(screen.queryByRole("button", { name: "Skip" })).not.toBeInTheDocument();
+    cleanup();
+    const onSkip = vi.fn();
+    renderEditor({ canSkip: true, onSkip });
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+    expect(onSkip).toHaveBeenCalledOnce();
   });
 
   it("cancels with the close button", () => {

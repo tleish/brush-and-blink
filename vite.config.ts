@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
-  base: "/sightsize/",
+  base: "/brush-and-blink/",
   plugins: [
     react(),
     VitePWA({
@@ -14,8 +14,8 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
       },
       manifest: {
-        name: "Sightsize",
-        short_name: "Sightsize",
+        name: "Brush & Blink",
+        short_name: "Brush & Blink",
         display: "standalone",
         background_color: "#111111",
         theme_color: "#111111",

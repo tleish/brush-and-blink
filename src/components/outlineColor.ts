@@ -2,7 +2,7 @@ import { useState } from "react";
 
 export type OutlineColor = "black" | "white";
 
-const OUTLINE_KEY = "sightsize.outlineColor";
+const OUTLINE_KEY = "brush-and-blink.outlineColor";
 
 export function useOutlineColor(): [OutlineColor, (color: OutlineColor) => void] {
   const [color, setColor] = useState<OutlineColor>(() => {

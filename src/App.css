@@ -27,7 +27,8 @@ body,
 }
 
 .compare,
-.editor {
+.editor,
+.gallery {
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -178,16 +179,240 @@ button[aria-pressed="true"] {
   position: relative;
 }
 
-button.close {
-  position: absolute;
-  top: calc(12px + env(safe-area-inset-top));
-  right: calc(12px + env(safe-area-inset-right));
-  border-radius: 50%;
-  background: rgb(28 28 30 / 0.85);
+.editor .toolbar {
+  position: relative;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 8px 6px;
+}
+
+.editor-header {
+  z-index: 2;
+}
+
+.spacer {
+  flex: 1;
 }
 
 .editor .toolbar button:not(.icon) {
   padding: 0 12px;
+}
+
+.editor-tools {
+  justify-content: flex-end;
+}
+
+.editor .status {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: rgb(28 28 30 / 0.85);
+  color: var(--text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.editor .status:empty {
+  display: none;
+}
+
+button.size-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  border-radius: 22px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.size-sheet {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 6px;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  width: min(280px, calc(100vw - 12px));
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.6);
+}
+
+button.size-chip svg {
+  width: 18px;
+  height: 18px;
+}
+
+.size-sheet h2 {
+  grid-column: 1 / -1;
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.size-custom {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.size-custom input {
+  width: 0;
+  flex: 1;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: #2c2c2e;
+  color: var(--text);
+  font-size: 16px;
+}
+
+.gallery-header {
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 8px 6px;
+}
+
+.gallery-header button:not(.icon) {
+  padding: 0 10px;
+  font-size: 15px;
+}
+
+.gallery-header h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gallery-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  align-content: start;
+  gap: 3px;
+  margin: 0;
+  padding: 3px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.gallery-grid li {
+  aspect-ratio: 1;
+}
+
+button.thumbnail,
+button.add-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+button.add-tile {
+  border: 2px dashed var(--accent);
+  background: transparent;
+  color: var(--accent);
+}
+
+.add-icon {
+  position: relative;
+  display: grid;
+}
+
+.add-icon > svg:first-child {
+  width: 32px;
+  height: 32px;
+}
+
+.add-plus {
+  position: absolute;
+  right: -9px;
+  bottom: -7px;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+}
+
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbnail[aria-pressed="true"] {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.badges {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: flex;
+  gap: 3px;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.checkmark {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+}
+
+.gallery-hint {
+  position: static;
+}
+
+.gallery-message {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--danger);
+  text-align: center;
+}
+
+.gallery-actions {
+  justify-content: space-around;
+}
+
+button.danger {
+  color: var(--danger);
 }
 
 .swatch {

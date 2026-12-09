@@ -1,8 +1,11 @@
+import "fake-indexeddb/auto";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
 import { stubStageSize } from "../test/stage";
+import { addImage, listImages, loadSlots, saveSlots } from "./gallery/galleryStore";
+import { renderImage } from "./gallery/imageRender";
 import { detect, warp } from "./vision/visionClient";
-import { clearPhotos, loadCorners, loadOriginal, loadReference, saveOriginal } from "./session/sessionStore";
+import { shareFile } from "./save/saveImage";
 
 function canvas(width: number, height: number) {
   const c = document.createElement("canvas");
@@ -11,9 +14,19 @@ function canvas(width: number, height: number) {
   return c;
 }
 
+function stored(text: string) {
+  return { bytes: new TextEncoder().encode(text).buffer as ArrayBuffer, type: "image/jpeg" };
+}
+
+// Test photos carry their pixel size as text, for example "300x200".
 vi.mock("./photo/photoInput", () => ({
   MAX_SIDE: 4096,
-  loadPhoto: vi.fn(async (file: File) => (file.name === "reference.jpg" ? canvas(300, 200) : canvas(400, 300))),
+  loadPhoto: vi.fn(async (blob: Blob) => {
+    const text = await blob.text();
+    if (text === "bad") throw new Error("decode failed");
+    const [width, height] = text.split("x").map(Number);
+    return canvas(width, height);
+  }),
   readPixels: (c: HTMLCanvasElement) => ({ data: new Uint8ClampedArray(4), width: c.width, height: c.height }),
   canvasFromPixels: (p: { width: number; height: number }) => canvas(p.width, p.height),
   releaseCanvas: () => {},
@@ -22,117 +35,227 @@ vi.mock("./vision/visionClient", () => ({
   detect: vi.fn(async () => null),
   warp: vi.fn(async (_p: unknown, _c: unknown, width: number, height: number) => ({ data: new Uint8ClampedArray(4), width, height })),
 }));
-vi.mock("./session/sessionStore", () => ({
-  loadReference: vi.fn(async () => null),
-  loadOriginal: vi.fn(async () => null),
-  loadCorners: vi.fn(async () => null),
-  saveReference: async () => {},
-  saveOriginal: vi.fn(async () => {}),
-  saveCorners: async () => {},
-  clearPhotos: vi.fn(async () => {}),
+vi.mock("./gallery/imageRender", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./gallery/imageRender")>()),
+  renderImage: vi.fn(async (original: HTMLCanvasElement, crop: unknown) =>
+    crop
+      ? { canvas: canvas(100, 80), width: 100, height: 80, thumbnail: stored("thumb"), cropped: stored("100x80") }
+      : { canvas: original, width: original.width, height: original.height, thumbnail: stored("thumb"), cropped: null },
+  ),
 }));
-vi.mock("./save/saveImage", () => ({
-  encodeJpeg: async () => new File(["x"], "x.jpg"),
-  shareFile: () => {},
+vi.mock("./save/saveImage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./save/saveImage")>()),
+  encodeJpeg: vi.fn(async () => new File(["x"], "x.jpg")),
+  shareFile: vi.fn(),
+  shareFiles: vi.fn(),
 }));
 
-function pick(label: string, name: string) {
-  const input = screen.getByRole("button", { name: label }).nextElementSibling as HTMLInputElement;
-  act(() => {
-    fireEvent.change(input, { target: { files: [new File(["x"], name)] } });
+function deleteDatabase() {
+  return new Promise<void>((resolve) => {
+    const request = indexedDB.deleteDatabase("brush-and-blink");
+    request.onsuccess = request.onerror = request.onblocked = () => resolve();
   });
 }
 
-beforeEach(() => stubStageSize(800, 600));
+async function openGallery(slot: 1 | 2) {
+  fireEvent.click(await screen.findByRole("button", { name: `Photo ${slot} gallery` }));
+  await screen.findByRole("heading", { name: `Choose photo ${slot}` });
+}
+
+function addFromLibrary(content: string) {
+  const input = screen.getByRole("button", { name: "Add from library" }).nextElementSibling as HTMLInputElement;
+  act(() => {
+    fireEvent.change(input, { target: { files: [new File([content], "photo.jpg", { type: "image/jpeg" })] } });
+  });
+}
+
+async function importInto(slot: 1 | 2, content: string, finish: "Done" | "Skip" = "Done") {
+  await openGallery(slot);
+  addFromLibrary(content);
+  fireEvent.click(await screen.findByRole("button", { name: finish }));
+  await screen.findByRole("button", { name: `Showing photo ${slot}` });
+}
+
+async function tapCrop() {
+  await waitFor(() => expect(screen.getByRole("button", { name: "Crop" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Crop" }));
+}
+
+const toggle = () => screen.getByRole("button", { name: /^Showing photo/ });
+
+beforeEach(async () => {
+  await deleteDatabase();
+  localStorage.clear();
+  stubStageSize(800, 600);
+  URL.createObjectURL = vi.fn(() => "blob:thumb");
+  URL.revokeObjectURL = vi.fn();
+});
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 
-async function straightenPhoto() {
-  pick("Reference library", "reference.jpg");
-  await waitFor(() => expect(screen.getByRole("button", { name: "Photo 2 camera" })).toBeEnabled());
-  pick("Photo 2 camera", "photo.jpg");
-  fireEvent.click(await screen.findByRole("button", { name: "Done" }));
-  await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
-}
-
 describe("App", () => {
-  it("warps photo 2 to the reference size", async () => {
+  it("imports into slot 1 through the crop screen with auto-detect", async () => {
     render(<App />);
-    await straightenPhoto();
-    expect(vi.mocked(warp).mock.calls[0].slice(2)).toEqual([300, 200]);
-  });
-
-  it("runs detection for each imported photo 2 but not for Adjust corners", async () => {
-    render(<App />);
-    await straightenPhoto();
-    expect(detect).toHaveBeenCalledTimes(1);
-    pick("Photo 2 library", "photo.jpg");
-    await screen.findByRole("button", { name: "Done" });
-    expect(detect).toHaveBeenCalledTimes(2);
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    fireEvent.click(screen.getByRole("button", { name: "Adjust corners" }));
-    await screen.findByRole("button", { name: "Done" });
-    expect(detect).toHaveBeenCalledTimes(2);
-  });
-
-  it("saves the original photo 2 when you tap Done", async () => {
-    render(<App />);
-    await straightenPhoto();
-    expect(saveOriginal).toHaveBeenCalledTimes(1);
-  });
-
-  it("restores both photos after a reload", async () => {
-    vi.mocked(loadReference).mockResolvedValueOnce(new File(["x"], "reference.jpg"));
-    vi.mocked(loadOriginal).mockResolvedValueOnce(new File(["x"], "photo.jpg"));
-    vi.mocked(loadCorners).mockResolvedValueOnce([
-      { x: 0.1, y: 0.1 },
-      { x: 0.9, y: 0.1 },
-      { x: 0.9, y: 0.9 },
-      { x: 0.1, y: 0.9 },
-    ]);
-    render(<App />);
+    await importInto(1, "300x200");
+    expect(detect).toHaveBeenCalledOnce();
+    const [image] = await listImages();
+    expect(image.crop).not.toBeNull();
+    expect(await loadSlots()).toEqual({ slot1: image.id, slot2: null });
     await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
-    expect(screen.getByRole("button", { name: "Adjust corners" })).toBeEnabled();
-    expect(vi.mocked(warp).mock.calls[0].slice(2)).toEqual([300, 200]);
   });
 
-  it("warps photo 2 again when the reference changes", async () => {
+  it("warps slot 2 to the size of the cropped slot 1 image", async () => {
     render(<App />);
-    await straightenPhoto();
-    pick("Reference library", "reference.jpg");
-    await waitFor(() => expect(warp).toHaveBeenCalledTimes(2));
+    await importInto(1, "300x200", "Skip");
+    await importInto(2, "400x300");
+    await waitFor(() => expect(warp).toHaveBeenCalled());
+    expect(vi.mocked(warp).mock.calls.at(-1)!.slice(2)).toEqual([300, 200]);
   });
 
-  it("clears both photos and the stored reference after you confirm", async () => {
+  it("keeps a cancelled import in the gallery without changing the slot", async () => {
+    render(<App />);
+    await openGallery(1);
+    addFromLibrary("300x200");
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await screen.findByRole("heading", { name: "Choose photo 1" });
+    expect(screen.getAllByRole("button", { name: /^Image \d/ })).toHaveLength(1);
+    expect(await loadSlots()).toEqual({ slot1: null, slot2: null });
+  });
+
+  it("uses the existing image when you import the same file again", async () => {
+    render(<App />);
+    await importInto(1, "300x200");
+    vi.mocked(detect).mockClear();
+    await openGallery(2);
+    addFromLibrary("300x200");
+    await screen.findByRole("button", { name: "Showing photo 2" });
+    const images = await listImages();
+    expect(images).toHaveLength(1);
+    expect(await loadSlots()).toEqual({ slot1: images[0].id, slot2: images[0].id });
+    expect(detect).not.toHaveBeenCalled();
+  });
+
+  it("adds a file with different bytes as a new image", async () => {
+    render(<App />);
+    await importInto(1, "300x200");
+    await importInto(2, "300x201");
+    expect(await listImages()).toHaveLength(2);
+  });
+
+  it("puts a skipped import in the slot with no crop", async () => {
+    render(<App />);
+    await importInto(2, "400x300", "Skip");
+    const [image] = await listImages();
+    expect(image.crop).toBeNull();
+    expect((await loadSlots()).slot2).toBe(image.id);
+  });
+
+  it("picks an existing image without the crop screen", async () => {
+    render(<App />);
+    await importInto(1, "300x200");
+    await openGallery(2);
+    fireEvent.click(screen.getByRole("button", { name: "Image 1" }));
+    await screen.findByRole("button", { name: "Showing photo 2" });
+    const [image] = await listImages();
+    expect(await loadSlots()).toEqual({ slot1: image.id, slot2: image.id });
+    expect(detect).toHaveBeenCalledOnce();
+  });
+
+  it("re-crops the image that shows and warps slot 2 again", async () => {
+    render(<App />);
+    await importInto(1, "300x200", "Skip");
+    await importInto(2, "400x300");
+    await waitFor(() => expect(warp).toHaveBeenCalledTimes(1));
+    fireEvent.click(toggle());
+    await tapCrop();
+    expect(await screen.findByRole("button", { name: "Done" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await screen.findByRole("button", { name: "Showing photo 1" });
+    await waitFor(() => expect(vi.mocked(warp).mock.calls.at(-1)!.slice(2)).toEqual([100, 80]));
+  });
+
+  it("starts a re-crop from the image's own corners without auto-detect", async () => {
+    render(<App />);
+    await importInto(1, "300x200");
+    vi.mocked(detect).mockClear();
+    await tapCrop();
+    await screen.findByRole("button", { name: "Done" });
+    expect(detect).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
+  });
+
+  it("updates both slots when one image in both is cropped", async () => {
+    render(<App />);
+    await importInto(1, "300x200", "Skip");
+    await openGallery(2);
+    fireEvent.click(screen.getByRole("button", { name: "Image 1" }));
+    await screen.findByRole("button", { name: "Showing photo 2" });
+    await waitFor(() => expect(warp).toHaveBeenCalledTimes(1));
+    await tapCrop();
+    fireEvent.click(await screen.findByRole("button", { name: "Done" }));
+    await waitFor(() => expect(vi.mocked(warp).mock.calls.at(-1)!.slice(2)).toEqual([100, 80]));
+  });
+
+  it("shows the hint after the image that shows is deleted", async () => {
     vi.stubGlobal("confirm", () => true);
     render(<App />);
-    await straightenPhoto();
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-    expect(clearPhotos).toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Photo 2 camera" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Showing photo 1" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await importInto(1, "300x200");
+    await openGallery(1);
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
+    fireEvent.click(screen.getByRole("button", { name: "Image 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(await screen.findByText(/to choose a reference/)).toBeInTheDocument();
+    expect(await listImages()).toEqual([]);
   });
 
-  it("keeps everything when you decline the confirmation", async () => {
-    vi.stubGlobal("confirm", () => false);
+  it("empties both slots with Delete all", async () => {
+    vi.stubGlobal("confirm", () => true);
     render(<App />);
-    await straightenPhoto();
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    await importInto(1, "300x200");
+    await openGallery(2);
+    fireEvent.click(screen.getByRole("button", { name: "Delete all" }));
+    await waitFor(async () => expect(await loadSlots()).toEqual({ slot1: null, slot2: null }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByRole("button", { name: "Crop" })).toBeDisabled();
   });
 
-  it("keeps the previous photo 2 when you cancel a new one", async () => {
+  it("restores the slots after a reload and shows slot 2", async () => {
+    await addImage(
+      { id: "a", createdAt: 1, crop: null, width: 300, height: 200, thumbnail: stored("thumb") },
+      { original: stored("300x200"), cropped: null },
+    );
+    await addImage(
+      { id: "b", createdAt: 2, crop: null, width: 400, height: 300, thumbnail: stored("thumb") },
+      { original: stored("400x300"), cropped: null },
+    );
+    await saveSlots({ slot1: "a", slot2: "b" });
     render(<App />);
-    await straightenPhoto();
-    pick("Photo 2 camera", "photo.jpg");
-    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
-    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Adjust corners" })).toBeEnabled();
-    expect(saveOriginal).toHaveBeenCalledTimes(1);
-    expect(warp).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("button", { name: "Showing photo 2" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+    expect(vi.mocked(warp).mock.calls[0].slice(2)).toEqual([300, 200]);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(shareFile).toHaveBeenCalledOnce();
+  });
+
+  it("says so when a photo cannot be opened", async () => {
+    render(<App />);
+    await openGallery(1);
+    addFromLibrary("bad");
+    expect(await screen.findByText("The app cannot open this photo.")).toBeInTheDocument();
+    expect(renderImage).not.toHaveBeenCalled();
+  });
+
+  it("says so when storage is full", async () => {
+    vi.spyOn(IDBObjectStore.prototype, "add").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    render(<App />);
+    await openGallery(1);
+    addFromLibrary("300x200");
+    expect(await screen.findByText("Storage is full. Export and delete some images.")).toBeInTheDocument();
   });
 });

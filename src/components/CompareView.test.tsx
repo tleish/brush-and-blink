@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { CompareView } from "./CompareView";
 import { stubStageSize } from "../../test/stage";
 
@@ -9,52 +10,87 @@ function canvas() {
   return c;
 }
 
-function renderCompare(props: Partial<Parameters<typeof CompareView>[0]> = {}) {
-  return render(
+type Props = Parameters<typeof CompareView>[0];
+
+function Harness({ initial, ...props }: Partial<Props> & { initial?: 1 | 2 }) {
+  const [showing, setShowing] = useState<1 | 2>(initial ?? (props.slot2 ? 2 : 1));
+  return (
     <CompareView
-      reference={null}
-      photo={null}
-      canAdjust={false}
-      onReference={() => {}}
-      onPhoto={() => {}}
-      onAdjust={() => {}}
+      slot1={null}
+      slot2={null}
+      canSave={false}
+      onGallery={() => {}}
+      onCrop={() => {}}
       onSave={() => {}}
-      onClear={() => {}}
       {...props}
-    />,
+      showing={showing}
+      onShow={setShowing}
+    />
   );
 }
 
+function renderCompare(props: Partial<Props> & { initial?: 1 | 2 } = {}) {
+  return render(<Harness {...props} />);
+}
+
 const toggle = () => screen.getByRole("button", { name: /^Showing photo/ });
+const label = (slot: string) => screen.getByText(slot, { selector: ".group-label" });
 
 beforeEach(() => stubStageSize(800, 600));
 afterEach(() => vi.restoreAllMocks());
 
 describe("CompareView", () => {
-  it("disables photo 2 buttons and shows a hint without a reference", () => {
+  it("has gallery, Crop, and Save buttons and no camera, library, or Clear buttons", () => {
     renderCompare();
-    expect(screen.getByRole("button", { name: "Photo 2 camera" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Photo 2 library" })).toBeDisabled();
-    expect(screen.getByText(/pick a reference/i)).toBeInTheDocument();
+    for (const name of ["Photo 1 gallery", "Photo 2 gallery", "Crop", "Save"]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+    for (const name of [/camera/i, /library/i, "Clear"]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
   });
 
-  it("toggles to an empty photo 2 slot and shows a hint", () => {
-    renderCompare({ reference: canvas() });
-    expect(toggle()).toHaveTextContent("1");
+  it("opens the gallery for the slot you tap", () => {
+    const onGallery = vi.fn();
+    renderCompare({ onGallery });
+    fireEvent.click(screen.getByRole("button", { name: "Photo 2 gallery" }));
+    expect(onGallery).toHaveBeenCalledWith(2);
+  });
+
+  it("shows a hint for each empty slot", () => {
+    renderCompare();
+    expect(screen.getByText("Tap the gallery button next to 1 to choose a reference.")).toBeInTheDocument();
     fireEvent.click(toggle());
-    expect(toggle()).toHaveTextContent("2");
-    expect(screen.getByText(/no photo 2 yet/i)).toBeInTheDocument();
+    expect(screen.getByText("Tap the gallery button next to 2 to add a photo of your work.")).toBeInTheDocument();
+  });
+
+  it("disables Crop when the slot that shows is empty", () => {
+    const onCrop = vi.fn();
+    renderCompare({ slot1: canvas(), onCrop, initial: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Crop" }));
+    expect(onCrop).toHaveBeenCalledOnce();
+    fireEvent.click(toggle());
+    expect(screen.getByRole("button", { name: "Crop" })).toBeDisabled();
+  });
+
+  it("enables Save from canSave", () => {
+    const onSave = vi.fn();
+    const { unmount } = renderCompare({ slot1: canvas(), canSave: false });
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    unmount();
+    renderCompare({ slot1: canvas(), canSave: true, onSave });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledOnce();
   });
 
   it("marks the slot labels blue only when filled", () => {
-    renderCompare({ reference: canvas() });
-    expect(screen.getByText("1", { selector: ".group-label" })).toHaveClass("filled");
-    expect(screen.getByText("2", { selector: ".group-label" })).not.toHaveClass("filled");
+    renderCompare({ slot1: canvas() });
+    expect(label("1")).toHaveClass("filled");
+    expect(label("2")).not.toHaveClass("filled");
   });
 
   it("highlights the slot label that is showing", () => {
-    renderCompare({ reference: canvas(), photo: canvas() });
-    const label = (slot: string) => screen.getByText(slot, { selector: ".group-label" });
+    renderCompare({ slot1: canvas(), slot2: canvas() });
     expect(label("2")).toHaveClass("active");
     expect(label("1")).not.toHaveClass("active");
     fireEvent.click(toggle());
@@ -63,7 +99,7 @@ describe("CompareView", () => {
   });
 
   it("zooms with a pinch, keeps the zoom across the toggle, and snaps back when zoomed out", () => {
-    renderCompare({ reference: canvas(), photo: canvas() });
+    renderCompare({ slot1: canvas(), slot2: canvas() });
     const stage = screen.getByTestId("compare-stage");
     const pinchTo = (from: number, to: number) => {
       fireEvent.pointerDown(stage, { pointerId: 1, clientX: 400 - from, clientY: 300 });
@@ -89,7 +125,7 @@ describe("CompareView", () => {
   });
 
   it("shows and hides crosshairs through the exact middle of the photo", () => {
-    renderCompare({ reference: canvas(), photo: canvas() });
+    renderCompare({ slot1: canvas(), slot2: canvas() });
     const button = screen.getByRole("button", { name: "Crosshairs" });
     expect(screen.queryByTestId("crosshairs")).not.toBeInTheDocument();
     fireEvent.click(button);
@@ -101,34 +137,12 @@ describe("CompareView", () => {
     expect(screen.queryByTestId("crosshairs")).not.toBeInTheDocument();
   });
 
-  it("disables Save without photo 2", () => {
-    renderCompare({ reference: canvas() });
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Photo 2 camera" })).toBeEnabled();
-  });
-
-  it("shows photo 2 first and toggles between 1 and 2", () => {
-    renderCompare({ reference: canvas(), photo: canvas() });
+  it("toggles between 1 and 2", () => {
+    renderCompare({ slot1: canvas(), slot2: canvas() });
     expect(toggle()).toHaveTextContent("2");
     fireEvent.click(toggle());
     expect(toggle()).toHaveTextContent("1");
     fireEvent.click(toggle());
     expect(toggle()).toHaveTextContent("2");
-  });
-
-  it("disables Clear without a reference and calls onClear with one", () => {
-    const onClear = vi.fn();
-    const { rerender } = renderCompare({ onClear });
-    expect(screen.getByRole("button", { name: "Clear" })).toBeDisabled();
-    rerender(
-      <CompareView reference={canvas()} photo={null} canAdjust={false} onReference={() => {}} onPhoto={() => {}} onAdjust={() => {}} onSave={() => {}} onClear={onClear} />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-    expect(onClear).toHaveBeenCalledOnce();
-  });
-
-  it("disables Adjust corners without an original photo 2", () => {
-    renderCompare({ reference: canvas(), photo: canvas(), canAdjust: false });
-    expect(screen.getByRole("button", { name: "Adjust corners" })).toBeDisabled();
   });
 });
