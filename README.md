@@ -7,9 +7,9 @@ All image work happens in the browser. No photo leaves the device.
 Open the app: https://tleish.github.io/brush-and-blink/
 
 <p>
-  <img src="docs/images/demo.gif" alt="Demo" width="280">
-  <img src="docs/images/crop.png" alt="Crop screen" width="280">
-  <img src="docs/images/compare.png" alt="Compare screen" width="280">
+  <img src="docs/images/demo.gif" alt="Demo" width="250">
+  <img src="docs/images/crop.png" alt="Crop screen" width="250">
+  <img src="docs/images/compare.png" alt="Compare screen" width="250">
 </p>
 
 The demo uses "Girl with a Pearl Earring" by Johannes Vermeer (public domain).
