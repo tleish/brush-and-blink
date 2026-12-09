@@ -6,13 +6,20 @@ All image work happens in the browser. No photo leaves the device.
 
 Open the app: https://tleish.github.io/brush-and-blink/
 
+## Demo
+
+This animation shows one full session, from photo 1 to the toggle. If the animation does not play, click it.
+
+<p><img src="docs/images/demo.gif" alt="Demo animation" width="280"></p>
+
+The demo uses "Girl with a Pearl Earring" by Johannes Vermeer (public domain).
+
+## Screenshots
+
 <p>
-  <img src="docs/images/demo.gif" alt="Demo" width="250">
   <img src="docs/images/crop.png" alt="Crop screen" width="250">
   <img src="docs/images/compare.png" alt="Compare screen" width="250">
 </p>
-
-The demo uses "Girl with a Pearl Earring" by Johannes Vermeer (public domain).
 
 ## Run locally
 
@@ -58,7 +65,7 @@ Use a canvas or paper with the same width-to-height ratio as your reference imag
    - Tap the size chip (Auto) and pick your canvas or paper size, for example 9 × 12. The app uses the size for the shape of the cropped photo and remembers it for the next photo.
 4. Tap Done. To use the full photo without a crop, tap Skip.
 5. Tap the round button to toggle between photo 1 and photo 2.
-6. Pinch to zoom in on an area. Both photos stay zoomed to the same area when you toggle. If you zoom out past the full view, the photo goes back to the full view when you release.
+6. Pinch to zoom in on an area. When you toggle, both photos stay zoomed to the same area. If you zoom out past the full view, the photo goes back to the full view when you release.
 7. To change the crop of the photo that shows, tap the crop icon.
 8. Tap the share icon to save the photo that shows. On a phone or tablet, the share sheet opens. On a desktop computer, the browser downloads a JPEG file.
 
