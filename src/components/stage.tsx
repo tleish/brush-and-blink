@@ -28,7 +28,7 @@ export function centeredView(point: Point, scale: number, stage: Size): View {
   return { scale, offsetX: stage.width / 2 - point.x * scale, offsetY: stage.height / 2 - point.y * scale };
 }
 
-export function CanvasView({ source, view, stage }: { source: HTMLCanvasElement; view: View; stage: Size }) {
+export function CanvasView({ source, view, stage, opacity }: { source: HTMLCanvasElement; view: View; stage: Size; opacity?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!;
@@ -41,5 +41,5 @@ export function CanvasView({ source, view, stage }: { source: HTMLCanvasElement;
     context.imageSmoothingQuality = "high";
     context.drawImage(source, 0, 0);
   }, [source, view.scale, view.offsetX, view.offsetY, stage.width, stage.height]);
-  return <canvas ref={ref} className="canvas-view" />;
+  return <canvas ref={ref} className="canvas-view" style={{ opacity }} />;
 }

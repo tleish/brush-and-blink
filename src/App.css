@@ -62,9 +62,8 @@ body,
 
 .compare-toolbar {
   flex-wrap: nowrap;
-  justify-content: space-between;
   gap: 4px;
-  padding: 8px 6px;
+  padding: 8px 16px;
 }
 
 .group {
@@ -73,24 +72,22 @@ body,
   gap: 2px;
 }
 
-.group-label {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
+button.slot-button {
+  flex: none;
+  width: 44px;
+  background: #2c2c2e;
+  color: #fff;
+  font-family: ui-rounded, -apple-system, system-ui, sans-serif;
+  padding: 0;
   border: 2px solid transparent;
   border-radius: 50%;
-  color: var(--text);
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
 }
 
-.group-label.active {
-  border-color: currentColor;
-}
-
-.group-label.filled {
-  color: var(--accent);
+button.slot-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: #2c2c2e;
 }
 
 button.icon {
@@ -98,6 +95,17 @@ button.icon {
   place-items: center;
   width: 44px;
   padding: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+button.icon:active:not(:disabled) {
+  background: rgb(255 255 255 / 0.12);
+}
+
+button.icon[aria-pressed="true"] {
+  background: rgb(10 132 255 / 0.22);
+  color: var(--accent);
 }
 
 .status {
@@ -115,6 +123,17 @@ button {
   background: #2c2c2e;
   color: var(--text);
   font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease,
+    opacity 200ms ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.94);
 }
 
 button:disabled {
@@ -139,26 +158,64 @@ button[aria-pressed="true"] {
   pointer-events: none;
 }
 
-.toggle {
-  position: fixed;
-  left: 50%;
-  bottom: calc(24px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  width: 88px;
-  height: 88px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  font-size: 36px;
-  font-weight: 700;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+.empty-slot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px;
+  color: var(--muted);
+  text-align: center;
 }
 
-.crosshair-toggle {
-  position: fixed;
-  right: calc(24px + env(safe-area-inset-right));
-  bottom: calc(46px + env(safe-area-inset-bottom));
+.empty-slot p {
+  margin: 0;
+}
+
+button.add-photo {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  padding: 0;
   border-radius: 50%;
+  background: rgb(10 132 255 / 0.18);
+  color: var(--accent);
+}
+
+button.add-photo svg {
+  width: 32px;
+  height: 32px;
+}
+
+.compare-footer {
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--bg);
+}
+
+.compare .canvas-view {
+  transition: filter 250ms ease;
+}
+
+.compare .fade .canvas-view {
+  transition:
+    filter 250ms ease,
+    opacity 220ms ease;
+}
+
+.grayscale .canvas-view {
+  filter: grayscale(1);
+}
+
+.opacity-slider {
+  flex: 1;
+  max-width: 400px;
+  accent-color: var(--accent);
 }
 
 .outline {
@@ -183,7 +240,7 @@ button[aria-pressed="true"] {
   position: relative;
   flex-wrap: nowrap;
   gap: 4px;
-  padding: 8px 6px;
+  padding: 8px 16px;
 }
 
 .editor-header {
@@ -196,10 +253,6 @@ button[aria-pressed="true"] {
 
 .editor .toolbar button:not(.icon) {
   padding: 0 12px;
-}
-
-.editor-tools {
-  justify-content: flex-end;
 }
 
 .editor .status {
@@ -227,6 +280,12 @@ button.size-chip {
   border-radius: 22px;
   font-size: 14px;
   white-space: nowrap;
+}
+
+.size-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
 }
 
 .size-sheet {
@@ -376,6 +435,7 @@ button.add-tile {
 
 .badge {
   display: grid;
+  font-family: ui-rounded, -apple-system, system-ui, sans-serif;
   place-items: center;
   width: 20px;
   height: 20px;
@@ -408,7 +468,13 @@ button.add-tile {
 }
 
 .gallery-actions {
-  justify-content: space-around;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+}
+
+.gallery-actions .danger {
+  grid-column: 2;
 }
 
 button.danger {
@@ -484,4 +550,10 @@ button.menu-item.cancel {
   color: var(--muted);
   text-align: center;
   font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:active:not(:disabled) {
+    transform: none;
+  }
 }

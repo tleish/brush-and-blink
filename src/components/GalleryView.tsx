@@ -75,14 +75,9 @@ export function GalleryView({ images, slots, target, message, onPick, onImport, 
             {allSelected ? "Select none" : "Select all"}
           </button>
         ) : (
-          <>
-            <button disabled={!images.length} onClick={() => setSelecting(true)}>
-              Select
-            </button>
-            <button className="danger" disabled={!images.length} onClick={deleteAll}>
-              Delete all
-            </button>
-          </>
+          <button disabled={!images.length} onClick={() => setSelecting(true)}>
+            Select
+          </button>
         )}
         <h1>{selecting ? `${selected.length} selected` : `Choose photo ${target}`}</h1>
         {selecting ? (
@@ -139,16 +134,22 @@ export function GalleryView({ images, slots, target, message, onPick, onImport, 
         />
       )}
       {message && <p className="gallery-message">{message}</p>}
-      {selecting && (
-        <div className="toolbar gallery-actions">
-          <button disabled={!selected.length || !exportFiles} onClick={() => exportFiles && onExport(exportFiles)}>
-            Export {selected.length}
+      <div className="toolbar gallery-actions">
+        {selecting ? (
+          <>
+            <button disabled={!selected.length || !exportFiles} onClick={() => exportFiles && onExport(exportFiles)}>
+              Export {selected.length}
+            </button>
+            <button className="danger" disabled={!selected.length} onClick={deleteSelected}>
+              Delete {selected.length}
+            </button>
+          </>
+        ) : (
+          <button className="danger" disabled={!images.length} onClick={deleteAll}>
+            Delete all
           </button>
-          <button className="danger" disabled={!selected.length} onClick={deleteSelected}>
-            Delete {selected.length}
-          </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

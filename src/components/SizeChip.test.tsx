@@ -28,6 +28,14 @@ describe("SizeChip", () => {
     }
   });
 
+  it("closes without a change when you tap outside", () => {
+    const onChange = renderChip();
+    fireEvent.click(screen.getByRole("button", { name: "Canvas size: From photo" }));
+    fireEvent.click(screen.getByTestId("size-backdrop"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("picks a preset and closes", () => {
     const onChange = renderChip();
     fireEvent.click(screen.getByRole("button", { name: "Canvas size: From photo" }));

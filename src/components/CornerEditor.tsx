@@ -151,6 +151,7 @@ export function CornerEditor({ image, initialCorners, initialSize, canSkip, auto
           <ZoomIn />
         </button>
         <button onClick={() => setSelected(nextCornerIndex)}>Next</button>
+        <span className="spacer" />
         <button className="primary" disabled={!valid} onClick={() => onDone(corners, size)}>
           Done
         </button>

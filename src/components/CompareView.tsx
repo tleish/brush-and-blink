@@ -1,4 +1,4 @@
-import { Crop, Crosshair, Images, Share } from "lucide-react";
+import { Crop, Crosshair, Plus, Share } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Size, View } from "../geometry/quad";
 import { useOutlineColor, type OutlineColor } from "./outlineColor";
@@ -25,26 +25,64 @@ export function CompareView({ slot1, slot2, showing, canSave, message, onShow, o
   const stage = useStageSize(stageRef);
   const { zoom, reset, handlers } = usePinchZoom(stageRef);
   const [crosshairs, setCrosshairs] = useState(false);
+  const [grayscale, setGrayscale] = useState(false);
   const [outlineColor] = useOutlineColor();
+  const [opacity, setOpacity] = useState(fullOpacity(showing));
+  const [syncedShowing, setSyncedShowing] = useState(showing);
+  const [fade, setFade] = useState(false);
+
+  if (showing !== syncedShowing) {
+    setSyncedShowing(showing);
+    if (sideOf(opacity) !== showing) {
+      setOpacity(fullOpacity(showing));
+      setFade(true);
+    }
+  }
+
+  const show = (slot: Slot) => {
+    const target = opacity === fullOpacity(slot) ? otherSlot(slot) : slot;
+    setOpacity(fullOpacity(target));
+    setFade(true);
+    onShow(target);
+  };
+
+  const slide = (value: number) => {
+    setOpacity(value);
+    setFade(false);
+    if (sideOf(value) !== showing) onShow(sideOf(value));
+  };
 
   useEffect(reset, [slot1, slot2]);
 
   const current = showing === 2 ? slot2 : slot1;
-  const hint = message ?? (current ? undefined : HINTS[showing]);
-  const view = current && applyZoom(fitView(current, stage), zoom);
+  const viewOf = (image: HTMLCanvasElement) => applyZoom(fitView(image, stage), zoom);
+  const view = current && viewOf(current);
+
+  const slotButton = (slot: Slot) => (
+    <button
+      className="slot-button"
+      aria-label={`Show photo ${slot}`}
+      aria-pressed={showing === slot}
+      onClick={() => show(slot)}
+    >
+      {slot}
+    </button>
+  );
 
   return (
     <div className="compare">
       <div className="toolbar compare-toolbar">
-        {([1, 2] as const).map((slot) => (
-          <div className="group" key={slot}>
-            <span className={slotLabelClass(!!(slot === 1 ? slot1 : slot2), showing === slot)}>{slot}</span>
-            <button className="icon" aria-label={`Photo ${slot} gallery`} onClick={() => onGallery(slot)}>
-              <Images />
-            </button>
-          </div>
-        ))}
+        <button className="icon" aria-label={`Photo ${showing} gallery`} onClick={() => onGallery(showing)}>
+          <Plus />
+        </button>
+        <span className="spacer" />
         <div className="group">
+          <button className="icon" aria-label="Black and white" aria-pressed={grayscale} onClick={() => setGrayscale((g) => !g)}>
+            <HalfCircle />
+          </button>
+          <button className="icon" aria-label="Crosshairs" aria-pressed={crosshairs} onClick={() => setCrosshairs((c) => !c)}>
+            <Crosshair />
+          </button>
           <button className="icon" aria-label="Crop" disabled={!current} onClick={onCrop}>
             <Crop />
           </button>
@@ -53,29 +91,47 @@ export function CompareView({ slot1, slot2, showing, canSave, message, onShow, o
           </button>
         </div>
       </div>
-      <div ref={stageRef} className="stage" data-testid="compare-stage" data-zoom={zoom.k} {...handlers}>
-        {current && view && <CanvasView source={current} view={view} stage={stage} />}
+      <div ref={stageRef} className={stageClass(grayscale, fade)} data-testid="compare-stage" data-zoom={zoom.k} {...handlers}>
+        {slot1 && <CanvasView source={slot1} view={viewOf(slot1)} stage={stage} opacity={slot2 ? 1 : 1 - opacity / 100} />}
+        {slot2 && <CanvasView source={slot2} view={viewOf(slot2)} stage={stage} opacity={opacity / 100} />}
         {current && view && crosshairs && <Crosshairs image={current} view={view} stage={stage} color={outlineColor} />}
-        {hint && <p className="hint">{hint}</p>}
+        {current ? (
+          message && <p className="hint">{message}</p>
+        ) : (
+          <div className="empty-slot">
+            {/* Stops the stage's pointer capture, which would steal the click. */}
+            <button
+              className="add-photo"
+              aria-label={`Add photo ${showing}`}
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={() => onGallery(showing)}
+            >
+              <Plus />
+            </button>
+            <p>{message ?? HINTS[showing]}</p>
+          </div>
+        )}
       </div>
-      <button className="toggle" aria-label={`Showing photo ${showing}`} onClick={() => onShow(showing === 1 ? 2 : 1)}>
-        {showing}
-      </button>
-      <button
-        className="icon crosshair-toggle"
-        aria-label="Crosshairs"
-        aria-pressed={crosshairs}
-        onClick={() => setCrosshairs((c) => !c)}
-      >
-        <Crosshair />
-      </button>
+      <div className="toolbar compare-footer">
+        {slotButton(1)}
+        <input
+          type="range"
+          className="opacity-slider"
+          aria-label="Photo 2 opacity"
+          min={0}
+          max={100}
+          value={opacity}
+          onChange={(e) => slide(Number(e.target.value))}
+        />
+        {slotButton(2)}
+      </div>
     </div>
   );
 }
 
 const HINTS: Record<Slot, string> = {
-  1: "Tap the gallery button next to 1 to choose a reference.",
-  2: "Tap the gallery button next to 2 to add a photo of your work.",
+  1: "Choose a reference photo.",
+  2: "Add a photo of your work.",
 };
 
 function Crosshairs({ image, view, stage, color }: { image: Size; view: View; stage: Size; color: OutlineColor }) {
@@ -93,6 +149,27 @@ function Crosshairs({ image, view, stage, color }: { image: Size; view: View; st
   );
 }
 
-function slotLabelClass(filled: boolean, active: boolean): string {
-  return ["group-label", filled && "filled", active && "active"].filter(Boolean).join(" ");
+function HalfCircle() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function stageClass(grayscale: boolean, fade: boolean): string {
+  return ["stage", grayscale && "grayscale", fade && "fade"].filter(Boolean).join(" ");
+}
+
+function fullOpacity(slot: Slot): number {
+  return slot === 2 ? 100 : 0;
+}
+
+function otherSlot(slot: Slot): Slot {
+  return slot === 1 ? 2 : 1;
+}
+
+function sideOf(opacity: number): Slot {
+  return opacity >= 50 ? 2 : 1;
 }

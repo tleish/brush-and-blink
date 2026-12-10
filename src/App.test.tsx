@@ -58,7 +58,9 @@ function deleteDatabase() {
 }
 
 async function openGallery(slot: 1 | 2) {
-  fireEvent.click(await screen.findByRole("button", { name: `Photo ${slot} gallery` }));
+  const number = await screen.findByRole("button", { name: `Show photo ${slot}` });
+  if (number.getAttribute("aria-pressed") !== "true") fireEvent.click(number);
+  fireEvent.click(screen.getByRole("button", { name: `Photo ${slot} gallery` }));
   await screen.findByRole("heading", { name: `Choose photo ${slot}` });
 }
 
@@ -74,7 +76,7 @@ async function importInto(slot: 1 | 2, content: string, finish: "Done" | "Skip" 
   await openGallery(slot);
   addFromLibrary(content);
   fireEvent.click(await screen.findByRole("button", { name: finish }));
-  await screen.findByRole("button", { name: `Showing photo ${slot}` });
+  await screen.findByRole("button", { name: `Show photo ${slot}`, pressed: true });
 }
 
 async function tapCrop() {
@@ -82,7 +84,6 @@ async function tapCrop() {
   fireEvent.click(screen.getByRole("button", { name: "Crop" }));
 }
 
-const toggle = () => screen.getByRole("button", { name: /^Showing photo/ });
 
 beforeEach(async () => {
   await deleteDatabase();
@@ -132,7 +133,7 @@ describe("App", () => {
     vi.mocked(detect).mockClear();
     await openGallery(2);
     addFromLibrary("300x200");
-    await screen.findByRole("button", { name: "Showing photo 2" });
+    await screen.findByRole("button", { name: "Show photo 2", pressed: true });
     const images = await listImages();
     expect(images).toHaveLength(1);
     expect(await loadSlots()).toEqual({ slot1: images[0].id, slot2: images[0].id });
@@ -159,7 +160,7 @@ describe("App", () => {
     await importInto(1, "300x200");
     await openGallery(2);
     fireEvent.click(screen.getByRole("button", { name: "Image 1" }));
-    await screen.findByRole("button", { name: "Showing photo 2" });
+    await screen.findByRole("button", { name: "Show photo 2", pressed: true });
     const [image] = await listImages();
     expect(await loadSlots()).toEqual({ slot1: image.id, slot2: image.id });
     expect(detect).toHaveBeenCalledOnce();
@@ -170,11 +171,11 @@ describe("App", () => {
     await importInto(1, "300x200", "Skip");
     await importInto(2, "400x300");
     await waitFor(() => expect(warp).toHaveBeenCalledTimes(1));
-    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole("button", { name: "Show photo 1" }));
     await tapCrop();
     expect(await screen.findByRole("button", { name: "Done" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    await screen.findByRole("button", { name: "Showing photo 1" });
+    await screen.findByRole("button", { name: "Show photo 1", pressed: true });
     await waitFor(() => expect(vi.mocked(warp).mock.calls.at(-1)!.slice(2)).toEqual([100, 80]));
   });
 
@@ -193,7 +194,7 @@ describe("App", () => {
     await importInto(1, "300x200", "Skip");
     await openGallery(2);
     fireEvent.click(screen.getByRole("button", { name: "Image 1" }));
-    await screen.findByRole("button", { name: "Showing photo 2" });
+    await screen.findByRole("button", { name: "Show photo 2", pressed: true });
     await waitFor(() => expect(warp).toHaveBeenCalledTimes(1));
     await tapCrop();
     fireEvent.click(await screen.findByRole("button", { name: "Done" }));
@@ -209,7 +210,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Image 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(await screen.findByText(/to choose a reference/)).toBeInTheDocument();
+    expect(await screen.findByText("Choose a reference photo.")).toBeInTheDocument();
     expect(await listImages()).toEqual([]);
   });
 
@@ -235,7 +236,7 @@ describe("App", () => {
     );
     await saveSlots({ slot1: "a", slot2: "b" });
     render(<App />);
-    expect(await screen.findByRole("button", { name: "Showing photo 2" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Show photo 2", pressed: true })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
     expect(vi.mocked(warp).mock.calls[0].slice(2)).toEqual([300, 200]);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));

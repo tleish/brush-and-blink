@@ -14,10 +14,14 @@ export function SizeChip({ value, onChange }: Props) {
   const customSize = { width: Number(width), height: Number(height) };
   const customValid = customSize.width > 0 && customSize.height > 0;
 
-  const choose = (size: CanvasSize) => {
-    onChange(size);
+  const close = () => {
     setOpen(false);
     setCustom(false);
+  };
+
+  const choose = (size: CanvasSize) => {
+    onChange(size);
+    close();
   };
 
   return (
@@ -26,6 +30,7 @@ export function SizeChip({ value, onChange }: Props) {
         <Ruler />
         {value === "auto" ? "Size" : sizeLabel(value)}
       </button>
+      {open && <div className="size-backdrop" data-testid="size-backdrop" onClick={close} />}
       {open && (
         <div className="size-sheet" role="dialog" aria-label="Canvas or paper size">
           <h2>Canvas or paper size</h2>
