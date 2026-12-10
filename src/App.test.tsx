@@ -155,6 +155,19 @@ describe("App", () => {
     expect((await loadSlots()).slot2).toBe(image.id);
   });
 
+  it("tracks each screen that opens", async () => {
+    window.dataLayer = [];
+    render(<App />);
+    await importInto(1, "300x200");
+    const screens = window.dataLayer.filter((entry) => (entry as { event?: string }).event === "app_screen");
+    expect(screens).toEqual([
+      { event: "app_screen", screen_name: "compare" },
+      { event: "app_screen", screen_name: "gallery" },
+      { event: "app_screen", screen_name: "crop" },
+      { event: "app_screen", screen_name: "compare" },
+    ]);
+  });
+
   it("picks an existing image without the crop screen", async () => {
     render(<App />);
     await importInto(1, "300x200");

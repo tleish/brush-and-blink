@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { track } from "./analytics/analytics";
 import { CompareView, type Slot } from "./components/CompareView";
 import { CornerEditor } from "./components/CornerEditor";
 import { GalleryView } from "./components/GalleryView";
@@ -65,6 +66,8 @@ export default function App() {
   }
 
   useSlotDisplay(slots, images, revision, setDisplay, report);
+
+  useEffect(() => track("app_screen", { screen_name: screen.kind }), [screen.kind]);
 
   const findImage = (id: string) => images.find((image) => image.id === id)!;
 
