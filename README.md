@@ -14,15 +14,17 @@ This animation shows one full session, from photo 1 to blinking between the phot
 
 The demo uses "Girl with a Pearl Earring" by Johannes Vermeer (public domain).
 
-## Compare screen
+## Main screen
 
-<p><img src="docs/images/compare-diagram.png" alt="Compare screen with a label for each control" width="645"></p>
+<p><img src="docs/images/compare-diagram.png" alt="Main screen with a label for each control" width="100%"></p>
 
-## Screenshots
+## Crop and straighten
+
+When you add a photo of your work, the crop screen finds the corners of the canvas (left). You adjust the corners and pick the canvas size. Then the app crops the photo and straightens it to the exact shape of photo 1 (right).
 
 <p>
-  <img src="docs/images/crop.png" alt="Crop screen" width="250">
-  <img src="docs/images/compare.png" alt="Compare screen" width="250">
+  <img src="docs/images/crop.png" alt="Crop screen with a handle on each corner of the canvas" width="250">
+  <img src="docs/images/compare.png" alt="The same photo after the crop, straight and the size of photo 1" width="250">
 </p>
 
 ## Run locally
