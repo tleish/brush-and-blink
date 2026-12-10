@@ -1,4 +1,5 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { DIAGRAM_SIZE, diagramHtml } from "./diagram.mjs";
 const [url, reference, photo, out] = process.argv.slice(2);
 rmSync(`${out}/frames`, { recursive: true, force: true });
 mkdirSync(`${out}/frames`, { recursive: true });
@@ -11,7 +12,7 @@ ws.onmessage = (e) => { const m = JSON.parse(e.data); pending.get(m.id)?.(m); };
 await new Promise((r) => (ws.onopen = r));
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, awaitPromise: true })).result?.result?.value;
+const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result?.result?.value;
 
 let frame = 0;
 const durations = [];
@@ -40,7 +41,15 @@ const tap = async (selector, action) => {
   await action();
   await dots([]);
 };
+const rect = (selector) => evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()`);
 const click = (selector) => () => evaluate(`document.querySelector(${JSON.stringify(selector)}).click(); 1`);
+// React only sees a range change through the native value setter plus an input event.
+const setSlider = (value) => evaluate(`(() => {
+  const s = document.querySelector('.opacity-slider');
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(s, '${value}');
+  s.dispatchEvent(new Event('input', { bubbles: true }));
+  return 1;
+})()`);
 // The Add menu buttons keep their file input right after the button.
 const setFile = async (tile, file) => {
   const { root } = (await send("DOM.getDocument")).result;
@@ -74,9 +83,12 @@ const ADD = '[aria-label="Add photo"]';
 const LIBRARY = '[aria-label="Photo library"]';
 const CAMERA = '[aria-label="Camera"]';
 const SKIP = ".editor-header button:not(.icon):not(.size-chip)";
+const TWO = '[aria-label="Show photo 2"]';
+const BW = '[aria-label="Black and white"]';
+const CROSSHAIRS = '[aria-label="Crosshairs"]';
 
 await hold(700);
-await tap('[aria-label="Photo 1 gallery"]', click('[aria-label="Photo 1 gallery"]'));
+await tap('[aria-label="Add photo 1"]', click('[aria-label="Add photo 1"]'));
 await sleep(300);
 await hold(500);
 await tap(ADD, click(ADD));
@@ -89,7 +101,10 @@ await tap(SKIP, click(SKIP));
 await sleep(800);
 await hold(800);
 
-await tap('[aria-label="Photo 2 gallery"]', click('[aria-label="Photo 2 gallery"]'));
+await tap(TWO, click(TWO));
+await sleep(400);
+await hold(700);
+await tap('[aria-label="Add photo 2"]', click('[aria-label="Add photo 2"]'));
 await sleep(300);
 await hold(700);
 await tap(ADD, click(ADD));
@@ -104,23 +119,56 @@ await tap(".primary", click(".primary"));
 await sleep(2500);
 await hold(1000);
 await still("compare.png");
+const rects = {};
+for (const [key, selector] of Object.entries({
+  plus: ".compare-toolbar > button:first-child",
+  bw: BW,
+  crosshairs: CROSSHAIRS,
+  crop: '[aria-label="Crop"]',
+  save: '[aria-label="Save"]',
+  one: '[aria-label="Show photo 1"]',
+  two: TWO,
+  slider: ".opacity-slider",
+  stage: ".stage",
+})) rects[key] = await rect(selector);
 
-const toggle = async (ms) => { await tap(".toggle", click(".toggle")); await hold(ms); };
-for (let i = 0; i < 4; i++) await toggle(900);
+const blink = async (ms) => { await tap(TWO, click(TWO)); await sleep(300); await hold(ms); };
+for (let i = 0; i < 4; i++) await blink(900);
 
-await tap(".crosshair-toggle", click(".crosshair-toggle"));
+const [sx, sy, sw, sh] = await rect(".opacity-slider");
+for (const value of [75, 50, 25, 0, 50, 100]) {
+  await setSlider(value);
+  await dots([[sx + (sw * value) / 100, sy + sh / 2]]);
+  await hold(value % 100 ? 350 : 700);
+}
+await dots([]);
+
+await tap(BW, click(BW));
+await sleep(300);
+await hold(800);
+for (let i = 0; i < 2; i++) await blink(900);
+await tap(BW, click(BW));
+await sleep(300);
+
+await tap(CROSSHAIRS, click(CROSSHAIRS));
 await hold(700);
-for (let i = 0; i < 2; i++) await toggle(900);
+for (let i = 0; i < 2; i++) await blink(900);
 
-const zoomIn = await pinch(320, 500, 50, 100);
+const zoomIn = await pinch(300, 420, 50, 100);
 await zoomIn.end();
 await hold(700);
-for (let i = 0; i < 4; i++) await toggle(900);
+for (let i = 0; i < 4; i++) await blink(900);
 
-const zoomOut = await pinch(320, 500, 100, 40);
+const zoomOut = await pinch(300, 420, 100, 40);
 await zoomOut.end();
 await sleep(300);
 await hold(1200);
+
+await send("Emulation.setDeviceMetricsOverride", { ...DIAGRAM_SIZE, deviceScaleFactor: 2, mobile: false });
+const { frameTree } = (await send("Page.getFrameTree")).result;
+await send("Page.setDocumentContent", { frameId: frameTree.frame.id, html: diagramHtml(readFileSync(`${out}/compare.png`).toString("base64"), rects) });
+await sleep(800);
+await still("compare-diagram.png");
 
 console.log("frames", frame);
 ws.close();

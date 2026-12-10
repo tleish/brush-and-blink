@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuilds docs/images/demo.gif, crop.png, and compare.png from scratch.
+# Rebuilds docs/images/demo.gif, crop.png, compare.png, and compare-diagram.png from scratch.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 out="$PWD/tmp/demo"
@@ -24,4 +24,5 @@ node scripts/demo/record.mjs http://localhost:4174/brush-and-blink/ "$out/refere
 python3 scripts/demo/build-gif.py "$out/frames" docs/images/demo.gif
 magick "$out/crop.png" -resize 480x -strip docs/images/crop.png
 magick "$out/compare.png" -resize 480x -strip docs/images/compare.png
+magick "$out/compare-diagram.png" -resize 50% -strip docs/images/compare-diagram.png
 ls -l docs/images
