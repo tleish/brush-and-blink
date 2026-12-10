@@ -49,6 +49,7 @@ export default function App() {
   const [lastCorners, setLastCorners] = useState<Quad | null>(null);
   const [message, setMessage] = useState<string>();
   const persisted = useRef(false);
+  const importing = useRef(false);
 
   const report = (error: unknown) =>
     setMessage(isStorageFull(error) ? "Storage is full. Export and delete some images." : error instanceof Error ? error.message : String(error));
@@ -87,6 +88,17 @@ export default function App() {
   }
 
   async function onImport(target: Slot, file: File) {
+    // A second paste can arrive before the first one is saved, so it would miss the duplicate check.
+    if (importing.current) return;
+    importing.current = true;
+    try {
+      await importFile(target, file);
+    } finally {
+      importing.current = false;
+    }
+  }
+
+  async function importFile(target: Slot, file: File) {
     setMessage(undefined);
     if (!persisted.current) {
       persisted.current = true;

@@ -127,6 +127,15 @@ describe("App", () => {
     expect(await loadSlots()).toEqual({ slot1: null, slot2: null });
   });
 
+  it("adds one image when the same file arrives twice before the first import ends", async () => {
+    render(<App />);
+    await openGallery(1);
+    addFromLibrary("300x200");
+    addFromLibrary("300x200");
+    await screen.findByRole("button", { name: "Done" });
+    expect(await listImages()).toHaveLength(1);
+  });
+
   it("uses the existing image when you import the same file again", async () => {
     render(<App />);
     await importInto(1, "300x200");
