@@ -6,6 +6,10 @@ All image work happens in the browser. No photo leaves the device.
 
 Open the app: https://tleish.github.io/brush-and-blink/
 
+## Main screen
+
+<p><img src="docs/images/compare-diagram.png" alt="Main screen with a label for each control" width="100%"></p>
+
 ## Demo
 
 This animation shows one full session, from photo 1 to blinking between the photos. If the animation does not play, click it.
@@ -13,10 +17,6 @@ This animation shows one full session, from photo 1 to blinking between the phot
 <p><img src="docs/images/demo.gif" alt="Demo animation" width="280"></p>
 
 The demo uses "Girl with a Pearl Earring" by Johannes Vermeer (public domain).
-
-## Main screen
-
-<p><img src="docs/images/compare-diagram.png" alt="Main screen with a label for each control" width="100%"></p>
 
 ## Crop and straighten
 
