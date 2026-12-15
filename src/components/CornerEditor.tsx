@@ -147,11 +147,11 @@ export function CornerEditor({ image, initialCorners, initialSize, canSkip, auto
         >
           <span className={`swatch swatch-${outlineColor}`} />
         </button>
+        <span className="spacer" />
         <button className="icon" aria-label="Zoom" aria-pressed={zoomed} onClick={() => setZoomed((z) => !z)}>
           <ZoomIn />
         </button>
         <button onClick={() => setSelected(nextCornerIndex)}>Next</button>
-        <span className="spacer" />
         <button className="primary" disabled={!valid} onClick={() => onDone(corners, size)}>
           Done
         </button>
