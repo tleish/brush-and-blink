@@ -207,6 +207,18 @@ describe("CompareView", () => {
     expect(stage).not.toHaveClass("fade");
   });
 
+  it("turns both photos upside down together", () => {
+    renderCompare({ slot1: canvas(), slot2: canvas() });
+    const button = screen.getByRole("button", { name: "Upside down" });
+    const stage = screen.getByTestId("compare-stage");
+    expect(stage).not.toHaveClass("upside-down");
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(stage).toHaveClass("upside-down");
+    fireEvent.click(button);
+    expect(stage).not.toHaveClass("upside-down");
+  });
+
   it("shows both photos in black and white", () => {
     renderCompare({ slot1: canvas(), slot2: canvas() });
     const button = screen.getByRole("button", { name: "Black and white" });

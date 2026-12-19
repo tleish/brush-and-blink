@@ -4,7 +4,7 @@ import { IDENTITY, pan, pinch, settle, type Zoom } from "./zoom";
 
 type Gesture = { zoom: Zoom; points: Map<number, Point> };
 
-export function usePinchZoom(stageRef: RefObject<HTMLElement | null>) {
+export function usePinchZoom(stageRef: RefObject<HTMLElement | null>, upsideDown = false) {
   const [zoom, setZoom] = useState(IDENTITY);
   const zoomRef = useRef(IDENTITY);
   const pointers = useRef(new Map<number, Point>());
@@ -21,7 +21,10 @@ export function usePinchZoom(stageRef: RefObject<HTMLElement | null>) {
 
   const locate = (event: PointerEvent): Point => {
     const rect = stageRef.current!.getBoundingClientRect();
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    // The photos turn with CSS, so mirror the finger to keep a drag moving them the same way.
+    return upsideDown ? { x: rect.width - x, y: rect.height - y } : { x, y };
   };
 
   const onPointerDown = (event: PointerEvent) => {

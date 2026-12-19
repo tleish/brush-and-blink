@@ -1,4 +1,4 @@
-import { Crop, Crosshair, Plus, Share } from "lucide-react";
+import { Crop, Crosshair, Plus, RotateCw, Share } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Size, View } from "../geometry/quad";
 import { useOutlineColor, type OutlineColor } from "./outlineColor";
@@ -23,7 +23,8 @@ type Props = {
 export function CompareView({ slot1, slot2, showing, canSave, message, onShow, onGallery, onCrop, onSave }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const stage = useStageSize(stageRef);
-  const { zoom, reset, handlers } = usePinchZoom(stageRef);
+  const [upsideDown, setUpsideDown] = useState(false);
+  const { zoom, reset, handlers } = usePinchZoom(stageRef, upsideDown);
   const [crosshairs, setCrosshairs] = useState(false);
   const [grayscale, setGrayscale] = useState(false);
   const [outlineColor] = useOutlineColor();
@@ -80,6 +81,9 @@ export function CompareView({ slot1, slot2, showing, canSave, message, onShow, o
           <button className="icon" aria-label="Black and white" aria-pressed={grayscale} onClick={() => setGrayscale((g) => !g)}>
             <HalfCircle />
           </button>
+          <button className="icon" aria-label="Upside down" aria-pressed={upsideDown} onClick={() => setUpsideDown((u) => !u)}>
+            <RotateCw />
+          </button>
           <button className="icon" aria-label="Crosshairs" aria-pressed={crosshairs} onClick={() => setCrosshairs((c) => !c)}>
             <Crosshair />
           </button>
@@ -91,7 +95,7 @@ export function CompareView({ slot1, slot2, showing, canSave, message, onShow, o
           </button>
         </div>
       </div>
-      <div ref={stageRef} className={stageClass(grayscale, fade)} data-testid="compare-stage" data-zoom={zoom.k} {...handlers}>
+      <div ref={stageRef} className={stageClass(grayscale, fade, upsideDown)} data-testid="compare-stage" data-zoom={zoom.k} {...handlers}>
         {slot1 && <CanvasView source={slot1} view={viewOf(slot1)} stage={stage} opacity={slot2 ? 1 : 1 - opacity / 100} />}
         {slot2 && <CanvasView source={slot2} view={viewOf(slot2)} stage={stage} opacity={opacity / 100} />}
         {current && view && crosshairs && <Crosshairs image={current} view={view} stage={stage} color={outlineColor} />}
@@ -158,8 +162,8 @@ function HalfCircle() {
   );
 }
 
-function stageClass(grayscale: boolean, fade: boolean): string {
-  return ["stage", grayscale && "grayscale", fade && "fade"].filter(Boolean).join(" ");
+function stageClass(grayscale: boolean, fade: boolean, upsideDown: boolean): string {
+  return ["stage", grayscale && "grayscale", fade && "fade", upsideDown && "upside-down"].filter(Boolean).join(" ");
 }
 
 function fullOpacity(slot: Slot): number {

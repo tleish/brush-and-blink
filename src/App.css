@@ -212,6 +212,11 @@ button.add-photo svg {
   filter: grayscale(1);
 }
 
+.upside-down .canvas-view,
+.upside-down .overlay {
+  transform: rotate(180deg);
+}
+
 .opacity-slider {
   flex: 1;
   max-width: 400px;
